@@ -223,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         para.alignment = .center
         let base: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor, .paragraphStyle: para]
         let credits = NSMutableAttributedString(
-            string: L("Captura de tela com anotações, OCR e descrição de imagens com IA, histórico de screenshots e área de transferência.") + "\n\n" + L("Criado por") + "\n",
+            string: L("Captura e gravação de tela com anotações, OCR, IA e busca no Google Lens. Biblioteca de screenshots, textos e vídeos, com backup e sincronização pelo Google Drive.") + "\n\n" + L("Criado por") + "\n",
             attributes: base)
         credits.append(NSAttributedString(string: email, attributes: base.merging([
             .link: URL(string: "mailto:\(email)")!, .font: NSFont.systemFont(ofSize: 11, weight: .semibold)]) { $1 }))
@@ -516,7 +516,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 640),
                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.title = "SnapLens — " + L("Ajustes")
-            w.toolbarStyle = .preference
             w.contentView = NSHostingView(rootView: SettingsView())
             w.isReleasedWhenClosed = false
             w.center()
