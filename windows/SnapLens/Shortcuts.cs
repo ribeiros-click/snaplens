@@ -35,7 +35,7 @@ public sealed record Shortcut(int Key, int Mods)
     };
 }
 
-public enum ShortcutAction { region, full, ocr, describe, lens, record, history, anonymous }
+public enum ShortcutAction { menu, region, full, ocr, describe, lens, qr, record, history, anonymous }
 
 public static class Shortcuts
 {
@@ -46,9 +46,18 @@ public static class Shortcuts
     public static void SetSuspended(bool on) => Suspend?.Invoke(on);
     public static readonly ShortcutAction[] All = Enum.GetValues<ShortcutAction>();
 
+    /// Itens do menu rápido, na ordem das teclas 1–9 (mesma ordem do macOS).
+    public static readonly ShortcutAction[] QuickMenuItems =
+    {
+        ShortcutAction.region, ShortcutAction.anonymous, ShortcutAction.full, ShortcutAction.ocr, ShortcutAction.describe,
+        ShortcutAction.lens, ShortcutAction.qr, ShortcutAction.record, ShortcutAction.history,
+    };
+
     public static string Title(this ShortcutAction a) => a switch
     {
+        ShortcutAction.menu => L("Menu rápido (escolher a opção)"),
         ShortcutAction.anonymous => L("Print anônimo"),
+        ShortcutAction.qr => L("Ler QR Code de uma seleção"),
         ShortcutAction.region => L("Capturar seleção"),
         ShortcutAction.full => L("Capturar tela inteira"),
         ShortcutAction.ocr => L("OCR de uma seleção"),
@@ -62,7 +71,10 @@ public static class Shortcuts
     /// caractere com AltGr no ABNT2; em outros layouts o usuário troca em Ajustes.
     public static Shortcut Default(this ShortcutAction a) => a switch
     {
+        ShortcutAction.menu => new((int)Keys.M, Shortcut.Ctrl | Shortcut.Alt),
         ShortcutAction.anonymous => new((int)Keys.P, Shortcut.Ctrl | Shortcut.Alt | Shortcut.Shift),
+        // Ctrl+Alt+Q é AltGr+Q ("/") no ABNT2: com Shift não gera caractere.
+        ShortcutAction.qr => new((int)Keys.Q, Shortcut.Ctrl | Shortcut.Alt | Shortcut.Shift),
         ShortcutAction.region => new((int)Keys.P, Shortcut.Ctrl | Shortcut.Alt),
         ShortcutAction.full => new((int)Keys.F, Shortcut.Ctrl | Shortcut.Alt),
         ShortcutAction.ocr => new((int)Keys.T, Shortcut.Ctrl | Shortcut.Alt),

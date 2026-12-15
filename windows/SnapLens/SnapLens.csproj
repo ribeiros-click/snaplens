@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <PackageReference Include="ScreenRecorderLib" Version="6.6.0" />
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
   </ItemGroup>
 
   <!-- Credenciais OAuth do OneDrive / Google Drive, lidas das variáveis de ambiente no build

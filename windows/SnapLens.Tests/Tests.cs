@@ -255,3 +255,115 @@ public class StoreRegressionTests
         Assert.NotEqual(ShortcutAction.region.Default(), ShortcutAction.anonymous.Default());
     }
 }
+
+/// Conteúdo de QR Codes (mesmas regras do macOS): links só http/https, Wi-Fi, Pix, e-mail, telefone.
+public class QRPayloadTests
+{
+    [Fact]
+    public void LinksOnlyOpenForHttp()
+    {
+        var link = QRPayload.Parse("  https://lens.ribeiros.click/s/abc \n");
+        Assert.Equal(QRKind.url, link.Kind);
+        Assert.Equal("lens.ribeiros.click", link.OpenUrl?.Host);
+        Assert.Equal("https://lens.ribeiros.click/s/abc", link.Raw);
+        Assert.Equal("https://www.example.com/", QRPayload.Parse("www.example.com").OpenUrl?.AbsoluteUri);
+        Assert.Null(QRPayload.Parse("javascript:alert(1)").OpenUrl);
+        Assert.Equal(QRKind.text, QRPayload.Parse("javascript:alert(1)").Kind);
+        Assert.Null(QRPayload.Parse("file:///etc/passwd").OpenUrl);
+        Assert.Equal(QRKind.text, QRPayload.Parse("olá mundo https://x.com").Kind);
+    }
+
+    [Fact]
+    public void WifiWithEscapes()
+    {
+        var wifi = QRPayload.Parse(@"WIFI:T:WPA;S:Casa\;2;P:a\:b\\c;;");
+        Assert.Equal(QRKind.wifi, wifi.Kind);
+        Assert.Null(wifi.OpenUrl);
+        Assert.Equal(new[] { "Casa;2", "WPA", @"a:b\c" }, wifi.Fields.Select(f => f.Value));
+        Assert.Equal(2, QRPayload.Parse("WIFI:S:Livre;T:nopass;;").Fields.Count);
+    }
+
+    [Fact]
+    public void PixNeverOpens()
+    {
+        var p = QRPayload.Parse("00020126360014BR.GOV.BCB.PIX0114+5511999999999520400005303986540510.005802BR5912Loja Exemplo6009Sao Paulo62070503***6304ABCD");
+        Assert.Equal(QRKind.pix, p.Kind);
+        Assert.Null(p.OpenUrl);
+        Assert.Equal(new[] { "Loja Exemplo", "Sao Paulo", "R$ 10.00", "+5511999999999" }, p.Fields.Select(f => f.Value));
+        Assert.Empty(QRPayload.Emv("00"));
+        Assert.Empty(QRPayload.Emv("0099abc"));
+    }
+
+    [Fact]
+    public void EmailPhoneSmsContact()
+    {
+        var mail = QRPayload.Parse("MATMSG:TO:ana@example.com;SUB:Oi;BODY:Tudo bem?;;");
+        Assert.Equal(QRKind.email, mail.Kind);
+        Assert.Equal("mailto", mail.OpenUrl?.Scheme);
+        Assert.Equal(3, mail.Fields.Count);
+        var tel = QRPayload.Parse("tel:+55 11 9999-0000");
+        Assert.Equal(QRKind.phone, tel.Kind);
+        Assert.Equal("tel:+551199990000", tel.OpenUrl?.OriginalString);
+        Assert.Equal(new[] { "+5511999", "Olá" }, QRPayload.Parse("SMSTO:+5511999:Olá").Fields.Select(f => f.Value));
+        Assert.Equal(QRKind.contact, QRPayload.Parse("BEGIN:VCARD\nFN:Ana\nEND:VCARD").Kind);
+    }
+}
+
+/// Geometria do menu rápido (mesmas regras do macOS, com y para baixo).
+public class QuickMenuLayoutTests
+{
+    [Fact]
+    public void StyleDefaultsToGrid()
+    {
+        Assert.Equal(QuickMenuStyle.grid, QuickMenuLayout.ParseStyle(null));
+        Assert.Equal(QuickMenuStyle.pie, QuickMenuLayout.ParseStyle("pie"));
+        Assert.Equal(QuickMenuStyle.grid, QuickMenuLayout.ParseStyle("xyz"));
+        Assert.Equal(QuickMenuStyle.grid, QuickMenuLayout.ParseStyle("2"));
+        Assert.Equal("grid", new AppSettings().QuickMenu);
+    }
+
+    [Fact]
+    public void Keys1To9()
+    {
+        Assert.Equal(0, QuickMenuLayout.IndexForKey((int)Keys.D1, 9));
+        Assert.Equal(8, QuickMenuLayout.IndexForKey((int)Keys.D9, 9));
+        Assert.Equal(2, QuickMenuLayout.IndexForKey((int)Keys.NumPad3, 9));
+        Assert.Null(QuickMenuLayout.IndexForKey((int)Keys.D9, 5));
+        Assert.Null(QuickMenuLayout.IndexForKey((int)Keys.D0, 9));
+        Assert.Null(QuickMenuLayout.IndexForKey((int)Keys.A, 9));
+    }
+
+    [Fact]
+    public void RingAndPieAgree()
+    {
+        var c = new PointF(100, 100);
+        var top = QuickMenuLayout.RingPoint(0, 8, 50, c);
+        Assert.Equal(100, top.X, 3);
+        Assert.Equal(50, top.Y, 3);
+        var right = QuickMenuLayout.RingPoint(2, 8, 50, c);
+        Assert.Equal(150, right.X, 3);
+        Assert.Equal(100, right.Y, 3);
+        for (int i = 0; i < 9; i++)
+            Assert.Equal(i, QuickMenuLayout.PieIndex(QuickMenuLayout.RingPoint(i, 9, 95, c), c, 50, 140, 9));
+        Assert.Null(QuickMenuLayout.PieIndex(c, c, 50, 140, 9));
+        Assert.Null(QuickMenuLayout.PieIndex(new PointF(100, -60), c, 50, 140, 9));
+    }
+
+    [Fact]
+    public void PanelStaysOnScreen()
+    {
+        var work = new Rectangle(0, 0, 1000, 800);
+        Assert.Equal(new Point(300, 500), QuickMenuLayout.PanelOrigin(new Point(300, 500), new Size(200, 100), work, false));
+        Assert.Equal(new Point(200, 450), QuickMenuLayout.PanelOrigin(new Point(300, 500), new Size(200, 100), work, true));
+        Assert.Equal(new Point(800, 700), QuickMenuLayout.PanelOrigin(new Point(990, 790), new Size(200, 100), work, false));
+        Assert.Equal(new Point(0, 0), QuickMenuLayout.PanelOrigin(new Point(5, 5), new Size(300, 300), work, true));
+    }
+
+    [Fact]
+    public void NineItemsWithoutTheMenuItself()
+    {
+        Assert.Equal(9, Shortcuts.QuickMenuItems.Length);
+        Assert.DoesNotContain(ShortcutAction.menu, Shortcuts.QuickMenuItems);
+        Assert.Equal(Shortcuts.All.Where(a => a != ShortcutAction.menu).OrderBy(a => a), Shortcuts.QuickMenuItems.OrderBy(a => a));
+    }
+}

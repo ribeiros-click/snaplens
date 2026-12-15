@@ -301,3 +301,47 @@
 "Não foi possível copiar a imagem" = "Impossibile copiare l’immagine";
 
 "Reconectar…" = "Riconnetti…";
+
+/* 1.13: menu rápido e QR Code */
+"%@ códigos encontrados" = "%@ codici trovati";
+"Aberta" = "Aperta";
+"Abrir %@" = "Apri %@";
+"Anel" = "Anello";
+"Anônimo" = "Anonima";
+"Assunto" = "Oggetto";
+"Chave Pix" = "Chiave Pix";
+"Cidade" = "Città";
+"Contato" = "Contatto";
+"Copiar texto" = "Copia testo";
+"Descrever" = "Descrivi";
+"E-mail" = "E-mail";
+"Escolha" = "Scegli";
+"Estilo" = "Stile";
+"Google Lens" = "Google Lens";
+"Grade" = "Griglia";
+"Gravar" = "Registra";
+"Leitura de QR Code" = "Lettura codice QR";
+"Ler QR Code de uma seleção" = "Leggi codice QR da una selezione";
+"Link" = "Link";
+"Mensagem" = "Messaggio";
+"Menu rápido" = "Menu rapido";
+"Menu rápido (escolher a opção)" = "Menu rapido (scegli l’opzione)";
+"Nenhum QR Code encontrado na seleção" = "Nessun codice QR trovato nella selezione";
+"O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha." = "La scorciatoia del menu rapido apre tutte le opzioni dove si trova il puntatore. Scegli con un clic o con i tasti 1–9; Esc chiude.";
+"Para" = "A";
+"Parar" = "Ferma";
+"Pix (copia e cola)" = "Pix (copia e incolla)";
+"Pizza" = "Torta";
+"QR Code" = "Codice QR";
+"Recebedor" = "Beneficiario";
+"Rede" = "Rete";
+"Rede Wi-Fi" = "Rete Wi-Fi";
+"SMS" = "SMS";
+"Segurança" = "Sicurezza";
+"Seleção" = "Selezione";
+"Senha" = "Password";
+"Site" = "Sito";
+"Tela inteira" = "Schermo intero";
+"Telefone" = "Telefono";
+"Testar" = "Prova";
+"Valor" = "Importo";

@@ -659,7 +659,7 @@ private final class OverlayView: NSView, NSTextFieldDelegate {
         guard captureMode.allows(action) else { return }
         Trace.log("finish(\(action)) sel=\(selection.map { "\(Int($0.width))x\(Int($0.height))" } ?? "nil") annotations=\(annotations.count)")
         commitText()
-        onFinish?(action, renderSelection(annotated: action != .ocr && action != .describe && action != .lens))
+        onFinish?(action, renderSelection(annotated: action != .ocr && action != .describe && action != .lens && action != .qr))
     }
 
     private func renderSelection(annotated: Bool) -> Data? {

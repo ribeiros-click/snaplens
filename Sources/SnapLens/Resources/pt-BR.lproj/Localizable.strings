@@ -8,3 +8,47 @@
 "Não foi possível copiar a imagem" = "Não foi possível copiar a imagem";
 
 "Reconectar…" = "Reconectar…";
+
+/* 1.13: menu rápido e QR Code */
+"%@ códigos encontrados" = "%@ códigos encontrados";
+"Aberta" = "Aberta";
+"Abrir %@" = "Abrir %@";
+"Anel" = "Anel";
+"Anônimo" = "Anônimo";
+"Assunto" = "Assunto";
+"Chave Pix" = "Chave Pix";
+"Cidade" = "Cidade";
+"Contato" = "Contato";
+"Copiar texto" = "Copiar texto";
+"Descrever" = "Descrever";
+"E-mail" = "E-mail";
+"Escolha" = "Escolha";
+"Estilo" = "Estilo";
+"Google Lens" = "Google Lens";
+"Grade" = "Grade";
+"Gravar" = "Gravar";
+"Leitura de QR Code" = "Leitura de QR Code";
+"Ler QR Code de uma seleção" = "Ler QR Code de uma seleção";
+"Link" = "Link";
+"Mensagem" = "Mensagem";
+"Menu rápido" = "Menu rápido";
+"Menu rápido (escolher a opção)" = "Menu rápido (escolher a opção)";
+"Nenhum QR Code encontrado na seleção" = "Nenhum QR Code encontrado na seleção";
+"O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha." = "O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha.";
+"Para" = "Para";
+"Parar" = "Parar";
+"Pix (copia e cola)" = "Pix (copia e cola)";
+"Pizza" = "Pizza";
+"QR Code" = "QR Code";
+"Recebedor" = "Recebedor";
+"Rede" = "Rede";
+"Rede Wi-Fi" = "Rede Wi-Fi";
+"SMS" = "SMS";
+"Segurança" = "Segurança";
+"Seleção" = "Seleção";
+"Senha" = "Senha";
+"Site" = "Site";
+"Tela inteira" = "Tela inteira";
+"Telefone" = "Telefone";
+"Testar" = "Testar";
+"Valor" = "Valor";

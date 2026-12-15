@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var loginStatus = LoginItem.status
     @State private var loginError: String?
     @AppStorage("updates.check") private var checkUpdates = true
+    @AppStorage(QuickMenuStyle.defaultsKey) private var quickStyle: QuickMenuStyle = .default
 
     enum Tab: String { case general, shortcuts, recording, share, ai }
     @AppStorage("settings.tab") private var tab: Tab = .general
@@ -86,7 +87,20 @@ struct SettingsView: View {
         }
     }
 
-    private var shortcutSection: some View {
+    @ViewBuilder private var shortcutSection: some View {
+        Section(L("Menu rápido")) {
+            Picker(L("Estilo"), selection: $quickStyle) {
+                ForEach(QuickMenuStyle.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            HStack {
+                Text(L("O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button(L("Testar")) { (NSApp.delegate as? AppDelegate)?.showQuickMenu() }
+                    .controlSize(.small)
+            }
+        }
         Section(L("Atalhos globais")) {
             ForEach(ShortcutAction.allCases) { ShortcutRow(action: $0) }
             Text(L("Clique no atalho e pressione a nova combinação (precisa incluir ⌘, ⌃ ou ⌥)."))

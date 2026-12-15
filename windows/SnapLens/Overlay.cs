@@ -704,7 +704,7 @@ public sealed class OverlayForm : Form
         if (finished) return;
         Trace.Log($"finish({action}) sel={selection} annotations={annotations.Count}");
         CommitText();
-        var data = RenderSelection(annotated: action is not (ShotAction.ocr or ShotAction.describe or ShotAction.lens));
+        var data = RenderSelection(annotated: action is not (ShotAction.ocr or ShotAction.describe or ShotAction.lens or ShotAction.qr));
         Dismiss();
         if (data != null) onFinish(action, data);
     }

@@ -4,6 +4,8 @@ Cada PR que muda algo visível adiciona uma linha na seção da versão atual (a
 O texto da seção vira as notas da release no GitHub, publicada a cada merge no `main`.
 
 ## 1.13
+- **Novo:** menu rápido. Um atalho (⌃⌥M no Mac; Ctrl+Alt+M no Windows) abre, onde está o mouse, todas as opções com ícone e nome: seleção, print anônimo, tela inteira, copiar texto, descrever, Google Lens, QR Code, gravar e Biblioteca. Escolha com um clique ou com as teclas 1–9; Esc fecha. Três estilos em Ajustes → Atalhos: grade (padrão), anel e pizza.
+- **Novo:** leitura de QR Code (⌃⌥Q no Mac; Ctrl+Alt+Shift+Q no Windows, ou pelo menu rápido): selecione o código e o SnapLens mostra e copia o conteúdo, reconhecendo links, redes Wi-Fi (com a senha), Pix copia e cola, e-mail, telefone e contatos. A leitura é feita no próprio computador, e links só abrem se você clicar em “Abrir”.
 - **Correção:** conexão expirada com o Google Drive mostra “Reconectar…” em Ajustes e pausa novas tentativas até um novo login, preservando a pasta e as preferências de backup e sincronização.
 - **Correção:** falhas temporárias de backup e sincronização respeitam um intervalo progressivo entre tentativas; a reconexão retoma os envios pendentes.
 - **Diagnóstico:** log identifica versão e build, suspensão e retomada do Mac e recuperação da interface; o painel Sobre mostra a versão instalada.

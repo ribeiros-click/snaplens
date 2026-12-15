@@ -1,6 +1,6 @@
 import AppKit
 
-enum ShotAction: CaseIterable { case copy, save, ocr, describe, share, lens }
+enum ShotAction: CaseIterable { case copy, save, ocr, describe, share, lens, qr }
 
 /// O modo anônimo só entrega pixels à área de transferência; não cria Item nem arquivo.
 enum CaptureMode {

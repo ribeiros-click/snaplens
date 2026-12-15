@@ -129,6 +129,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func selector(for action: ShortcutAction) -> Selector {
         switch action {
+        case .menu: return #selector(showQuickMenu)
+        case .qr: return #selector(qrRegion)
         case .anonymous: return #selector(captureAnonymous)
         case .region: return #selector(captureRegion)
         case .full: return #selector(captureFull)
@@ -155,7 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         checkUpdates.target = self
         menu.addItem(checkUpdates)
         menu.addItem(.separator())
-        for action in ShortcutAction.allCases {
+        for action in ShortcutAction.allCases where action != .menu {
             let sc = action.shortcut
             let simple = sc.key.count == 1
             let title = action == .record && Recorder.shared.isRecording ? L("Parar gravação") : action.title
@@ -199,6 +201,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let ok = HotKeys.register(id: UInt32(i + 1), keyCode: sc.keyCode, modifiers: sc.modifiers) { [weak self] in
                 guard let self else { return }
                 switch action {
+                case .menu: self.showQuickMenu()
+                case .qr: self.qrRegion()
                 case .anonymous: self.captureAnonymous()
                 case .region: self.captureRegion()
                 case .full: self.captureFull()
@@ -254,6 +258,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func describeRegion() { Task { await startCapture(region: true, auto: .describe) } }
     @objc func ocrRegion() { Task { await startCapture(region: true, auto: .ocr) } }
     @objc func lensRegion() { Task { await startCapture(region: true, auto: .lens) } }
+    @objc func qrRegion() { Task { await startCapture(region: true, auto: .qr) } }
+
+    /// Menu flutuante no ponto do mouse (estilo em Ajustes → Atalhos). Pressionar o atalho de novo fecha.
+    @objc func showQuickMenu() {
+        if (overlay?.isActive ?? false) || OverlayWindow.anyVisible { cancelCapture(); return }
+        QuickMenu.toggle(recording: Recorder.shared.isRecording) { [weak self] action in
+            self?.perform(action)
+        }
+    }
+
+    func perform(_ action: ShortcutAction) {
+        switch action {
+        case .menu: showQuickMenu()
+        case .region: captureRegion()
+        case .anonymous: captureAnonymous()
+        case .full: captureFull()
+        case .ocr: ocrRegion()
+        case .describe: describeRegion()
+        case .lens: lensRegion()
+        case .qr: qrRegion()
+        case .record: toggleRecording()
+        case .history: showHistory()
+        }
+    }
 
     private var isStartingCapture = false
 
@@ -323,6 +351,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await share(item)
         case .lens:
             await runLens(on: item)
+        case .qr:
+            await runQR(on: item)
         }
     }
 
@@ -489,6 +519,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSSound(named: "Pop")?.play()
         Toast.dismiss()
         OCRResultWindow.show(text: text) { [weak self] t in
+            self?.copyText(t)
+            Toast.show(L("Texto copiado"))
+        }
+    }
+
+    func runQR(on item: Item) async {
+        guard let url = store.url(for: item) else { return }
+        let codes = await QRReader.read(url: url)
+        guard !codes.isEmpty else {
+            Toast.show(L("Nenhum QR Code encontrado na seleção"), symbol: "exclamationmark.triangle.fill")
+            return
+        }
+        let text = codes.joined(separator: "\n")
+        copyText(text)
+        _ = store.perform({ try store.addText(text, kind: .ocr) })
+        NSSound(named: "Pop")?.play()
+        Toast.dismiss()
+        Trace.log("qr: \(codes.count) código(s)")
+        QRResultWindow.show(payloads: codes.map(QRPayload.parse)) { [weak self] t in
             self?.copyText(t)
             Toast.show(L("Texto copiado"))
         }

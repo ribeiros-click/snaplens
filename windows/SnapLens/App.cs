@@ -101,7 +101,7 @@ public sealed class TrayApp : ApplicationContext
         menu.Items.Add(L("Sobre o SnapLens"), null, (_, _) => ShowAbout());
         menu.Items.Add(L("Verificar atualizações…"), null, async (_, _) => await UpdateChecker.Check(manual: true));
         menu.Items.Add(new ToolStripSeparator());
-        foreach (var action in Shortcuts.All)
+        foreach (var action in Shortcuts.All.Where(a => a != ShortcutAction.menu))
         {
             var title = action == ShortcutAction.record && ScreenRecorder.Shared.IsRecording ? L("Parar gravação") : action.Title();
             var item = new ToolStripMenuItem(title + (action == ShortcutAction.history ? "…" : ""), null, (_, _) => Run(action))
@@ -125,10 +125,19 @@ public sealed class TrayApp : ApplicationContext
         old?.Dispose();
     }
 
+    /// Menu flutuante no ponto do mouse (estilo em Ajustes → Atalhos). Pressionar o atalho de novo fecha.
+    public void ShowQuickMenu()
+    {
+        if (OverlayForm.Current != null) { CancelCapture(); return; }
+        QuickMenuForm.Toggle(ScreenRecorder.Shared.IsRecording, Run);
+    }
+
     private void Run(ShortcutAction action)
     {
         switch (action)
         {
+            case ShortcutAction.menu: ShowQuickMenu(); break;
+            case ShortcutAction.qr: _ = StartCapture(true, ShotAction.qr); break;
             case ShortcutAction.anonymous: _ = StartCapture(true, null, CaptureMode.Anonymous); break;
             case ShortcutAction.region: _ = StartCapture(true, null); break;
             case ShortcutAction.full: _ = StartCapture(false, null); break;
@@ -266,6 +275,7 @@ public sealed class TrayApp : ApplicationContext
                 case ShotAction.describe: await RunDescribe(item); break;
                 case ShotAction.share: await Share(item); break;
                 case ShotAction.lens: await RunLens(item); break;
+                case ShotAction.qr: await RunQR(item); break;
             }
         }
         catch (Exception e) { Toast.Show(e.Message, Icons.Warning); }
@@ -430,6 +440,22 @@ public sealed class TrayApp : ApplicationContext
         if (!store.Try(() => store.AddText(text, ItemKind.ocr))) return;
         Toast.Dismiss();
         OcrResultForm.ShowResult(text, t => { CopyText(t); Toast.Show(L("Texto copiado")); });
+    }
+
+    public async Task RunQR(Item item)
+    {
+        var path = store.PathFor(item);
+        if (path == null) return;
+        List<string> codes;
+        try { codes = await QRReader.Read(path); }
+        catch (Exception e) { Trace.Log("qr erro: " + e); codes = new(); }
+        if (codes.Count == 0) { Toast.Show(L("Nenhum QR Code encontrado na seleção"), Icons.Warning); return; }
+        var text = string.Join("\n", codes);
+        CopyText(text);
+        store.Try(() => store.AddText(text, ItemKind.ocr));
+        Toast.Dismiss();
+        Trace.Log($"qr: {codes.Count} código(s)");
+        QrResultForm.ShowResult(codes.Select(QRPayload.Parse).ToList(), t => { CopyText(t); Toast.Show(L("Texto copiado")); });
     }
 
     public async Task RunDescribe(Item item)

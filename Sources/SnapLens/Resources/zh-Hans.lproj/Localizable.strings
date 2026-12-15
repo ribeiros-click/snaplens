@@ -301,3 +301,47 @@
 "Não foi possível copiar a imagem" = "无法复制图像";
 
 "Reconectar…" = "重新连接…";
+
+/* 1.13: menu rápido e QR Code */
+"%@ códigos encontrados" = "找到 %@ 个码";
+"Aberta" = "开放";
+"Abrir %@" = "打开 %@";
+"Anel" = "环形";
+"Anônimo" = "匿名";
+"Assunto" = "主题";
+"Chave Pix" = "Pix 密钥";
+"Cidade" = "城市";
+"Contato" = "联系人";
+"Copiar texto" = "复制文字";
+"Descrever" = "描述";
+"E-mail" = "电子邮件";
+"Escolha" = "选择";
+"Estilo" = "样式";
+"Google Lens" = "Google 智能镜头";
+"Grade" = "网格";
+"Gravar" = "录制";
+"Leitura de QR Code" = "二维码读取";
+"Ler QR Code de uma seleção" = "读取所选区域的二维码";
+"Link" = "链接";
+"Mensagem" = "消息";
+"Menu rápido" = "快捷菜单";
+"Menu rápido (escolher a opção)" = "快捷菜单（选择操作）";
+"Nenhum QR Code encontrado na seleção" = "所选区域中未找到二维码";
+"O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha." = "快捷菜单的快捷键会在指针位置打开所有选项。点击或按 1–9 选择，按 Esc 关闭。";
+"Para" = "收件人";
+"Parar" = "停止";
+"Pix (copia e cola)" = "Pix（复制粘贴）";
+"Pizza" = "饼图";
+"QR Code" = "二维码";
+"Recebedor" = "收款人";
+"Rede" = "网络";
+"Rede Wi-Fi" = "Wi-Fi 网络";
+"SMS" = "短信";
+"Segurança" = "安全性";
+"Seleção" = "选区";
+"Senha" = "密码";
+"Site" = "网站";
+"Tela inteira" = "全屏";
+"Telefone" = "电话";
+"Testar" = "试用";
+"Valor" = "金额";

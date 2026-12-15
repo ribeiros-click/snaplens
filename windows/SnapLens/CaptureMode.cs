@@ -1,6 +1,6 @@
 namespace SnapLens;
 
-public enum ShotAction { copy, save, ocr, describe, share, lens }
+public enum ShotAction { copy, save, ocr, describe, share, lens, qr }
 public enum CaptureMode { Standard, Anonymous }
 public static class CapturePolicy
 {

@@ -61,6 +61,18 @@ enum Shots {
             write(img, dir.appendingPathComponent("compartilhar.png"))
         }
         try? FileManager.default.removeItem(at: tmp)
+
+        // 5. Menu rápido nos três estilos e resultado da leitura de QR Code.
+        for style in QuickMenuStyle.allCases {
+            let v = NSHostingView(rootView: QuickMenuView(style: style, items: ShortcutAction.quickMenuItems, recording: false,
+                                                          onPick: { _ in }, onCancel: {}).padding(20))
+            if let img = snapshot(v, size: v.fittingSize) { write(img, dir.appendingPathComponent("menu-rapido-\(style.rawValue).png")) }
+        }
+        let qr = QRResultView(payloads: ["https://lens.ribeiros.click", "WIFI:T:WPA;S:Escritorio;P:senha-exemplo;;"].map(QRPayload.parse),
+                              onCopy: { _ in }, onOpen: { _ in })
+        if let img = snapshot(NSHostingView(rootView: qr), size: CGSize(width: 520, height: 420)) {
+            write(img, dir.appendingPathComponent("qrcode.png"))
+        }
     }
 
     // MARK: Quadros do vídeo de demonstração

@@ -301,3 +301,47 @@
 "Não foi possível copiar a imagem" = "Could not copy the image";
 
 "Reconectar…" = "Reconnect…";
+
+/* 1.13: menu rápido e QR Code */
+"%@ códigos encontrados" = "%@ codes found";
+"Aberta" = "Open";
+"Abrir %@" = "Open %@";
+"Anel" = "Ring";
+"Anônimo" = "Anonymous";
+"Assunto" = "Subject";
+"Chave Pix" = "Pix key";
+"Cidade" = "City";
+"Contato" = "Contact";
+"Copiar texto" = "Copy text";
+"Descrever" = "Describe";
+"E-mail" = "Email";
+"Escolha" = "Choose";
+"Estilo" = "Style";
+"Google Lens" = "Google Lens";
+"Grade" = "Grid";
+"Gravar" = "Record";
+"Leitura de QR Code" = "QR code reader";
+"Ler QR Code de uma seleção" = "Read a QR code in a region";
+"Link" = "Link";
+"Mensagem" = "Message";
+"Menu rápido" = "Quick menu";
+"Menu rápido (escolher a opção)" = "Quick menu (choose the option)";
+"Nenhum QR Code encontrado na seleção" = "No QR code found in the region";
+"O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha." = "The quick menu shortcut opens every option where the pointer is. Pick one with a click or keys 1–9; Esc closes it.";
+"Para" = "To";
+"Parar" = "Stop";
+"Pix (copia e cola)" = "Pix (copy and paste)";
+"Pizza" = "Pie";
+"QR Code" = "QR code";
+"Recebedor" = "Recipient";
+"Rede" = "Network";
+"Rede Wi-Fi" = "Wi-Fi network";
+"SMS" = "SMS";
+"Segurança" = "Security";
+"Seleção" = "Region";
+"Senha" = "Password";
+"Site" = "Website";
+"Tela inteira" = "Full screen";
+"Telefone" = "Phone";
+"Testar" = "Try it";
+"Valor" = "Amount";
