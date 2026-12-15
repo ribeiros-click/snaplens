@@ -53,7 +53,7 @@ enum CloudDrive: String, CaseIterable, Identifiable {
     /// Número do projeto do Google (o prefixo do ID do cliente), exigido pelo Google Picker.
     fileprivate var projectNumber: String { String(clientID.prefix { $0.isNumber }) }
     /// O OneDrive navega pelas pastas dentro do app; o Google precisa da chave de API para abrir o seletor.
-    var canPickFolder: Bool { isConnected && (self == .onedrive || !apiKey.isEmpty) }
+    var canPickFolder: Bool { isConnected && !needsReconnect && (self == .onedrive || !apiKey.isEmpty) }
 
     // MARK: Pasta de destino
 
@@ -91,6 +91,15 @@ enum CloudDrive: String, CaseIterable, Identifiable {
     private var refreshKey: String { "cloud.\(rawValue).refresh" }
     private var accountKey: String { "cloud.\(rawValue).account" }
 
+    static let didConnect = Notification.Name("SnapLensCloudConnected")
+    private var reconnectKey: String { "cloud.\(rawValue).needsReconnect" }
+    var needsReconnect: Bool { UserDefaults.standard.bool(forKey: reconnectKey) }
+    var reconnectMessage: String { L("A conexão com o %@ expirou. Conecte de novo em Ajustes.", name) }
+
+    fileprivate func setNeedsReconnect(_ value: Bool) {
+        if needsReconnect != value { UserDefaults.standard.set(value, forKey: reconnectKey) }
+    }
+
     var isConnected: Bool { !(Keychain.get(refreshKey) ?? "").isEmpty }
     var accountName: String { UserDefaults.standard.string(forKey: accountKey) ?? "" }
 
@@ -100,6 +109,7 @@ enum CloudDrive: String, CaseIterable, Identifiable {
 
     func disconnect() {
         Keychain.set("", account: refreshKey)
+        setNeedsReconnect(false)
         UserDefaults.standard.removeObject(forKey: accountKey)
         folder = nil
         Task { await TokenCache.shared.clear(self) }
@@ -159,12 +169,13 @@ enum CloudClient {
         if !d.clientSecret.isEmpty { form["client_secret"] = d.clientSecret }
         let tok = try await tokenRequest(d, form: form)
         guard let refresh = tok["refresh_token"] as? String else { throw cloudError(L("O provedor não devolveu um token de renovação.")) }
+        guard let access = tok["access_token"] as? String, !access.isEmpty else { throw cloudError(L("Resposta de login inválida.")) }
         d.save(refresh: refresh)
-        if let access = tok["access_token"] as? String {
-            await TokenCache.shared.put(d, token: access, expiresIn: tok["expires_in"] as? Double ?? 3000)
-        }
+        await TokenCache.shared.put(d, token: access, expiresIn: tok["expires_in"] as? Double ?? 3000)
+        d.setNeedsReconnect(false)
         let name = (try? await accountName(d)) ?? ""
         d.save(account: name)
+        await MainActor.run { NotificationCenter.default.post(name: CloudDrive.didConnect, object: d) }
         Trace.log("cloud: \(d.rawValue) conectado")
         return name
     }
@@ -559,14 +570,16 @@ enum CloudClient {
     }
 
     private static func accessToken(_ d: CloudDrive) async throws -> String {
+        guard !d.needsReconnect else { throw cloudError(d.reconnectMessage) }
         if let t = await TokenCache.shared.get(d) { return t }
         guard let refresh = d.refreshToken else { throw cloudError(L("Conecte o %@ em Ajustes.", d.name)) }
         var form = ["client_id": d.clientID, "grant_type": "refresh_token", "refresh_token": refresh]
         if d == .onedrive { form["scope"] = d.scope }
         if !d.clientSecret.isEmpty { form["client_secret"] = d.clientSecret }
-        // Só um 400/401 do servidor de login significa acesso revogado/expirado; rede e 5xx propagam como estão.
+        // Apenas invalid_grant durante a renovação exige um novo consentimento.
         let tok = try await tokenRequest(d, form: form, expiredMessage: L("A conexão com o %@ expirou. Conecte de novo em Ajustes.", d.name))
         guard let access = tok["access_token"] as? String else { throw cloudError(L("Resposta de login inválida.")) }
+        guard d.refreshToken == refresh else { return try await accessToken(d) }
         if let newRefresh = tok["refresh_token"] as? String { d.save(refresh: newRefresh) }
         await TokenCache.shared.put(d, token: access, expiresIn: tok["expires_in"] as? Double ?? 3000)
         return access
@@ -582,7 +595,14 @@ enum CloudClient {
             .joined(separator: "&").data(using: .utf8)
         let (data, resp) = try await URLSession.shared.data(for: req)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if let expiredMessage, status == 400 || status == 401 { throw cloudError(expiredMessage) }
+        if let expiredMessage, CloudRecovery.requiresReconnect(status: status, data: data) {
+            // Uma resposta antiga não pode invalidar um login concluído enquanto a rede aguardava.
+            if d.refreshToken == form["refresh_token"] {
+                d.setNeedsReconnect(true)
+                await TokenCache.shared.clear(d)
+            }
+            throw cloudError(expiredMessage)
+        }
         guard (200..<300).contains(status) else { throw cloudError(errorMessage(data, status: status), drive: d) }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }

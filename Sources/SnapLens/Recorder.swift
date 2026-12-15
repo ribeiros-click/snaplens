@@ -109,7 +109,10 @@ final class Recorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate {
             return
         }
         let seconds = (try? await AVURLAsset(url: url).load(.duration).seconds) ?? Date().timeIntervalSince(startDate ?? Date())
-        Store.shared.addVideo(file: fileName, duration: seconds.isFinite ? seconds : 0, source: sourceLabel)
+        guard Store.shared.perform({ try Store.shared.addVideo(file: fileName, duration: seconds.isFinite ? seconds : 0, source: sourceLabel) }) != nil else {
+            NotificationCenter.default.post(name: Self.stateChanged, object: nil)
+            return
+        }
         NSSound(named: "Glass")?.play()
         Toast.show(L("Gravação salva na biblioteca (%@)", formatDuration(seconds)), symbol: "video.fill")
         NotificationCenter.default.post(name: Self.stateChanged, object: nil)

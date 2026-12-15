@@ -36,6 +36,7 @@ public sealed class Item
     public string? SyncId { get; set; }
     /// Nome do computador de origem, quando o item veio de outro dispositivo (null = criado aqui).
     public string? Device { get; set; }
+    public Item Copy() { var copy = (Item)MemberwiseClone(); copy.Backups = Backups == null ? null : new(Backups); return copy; }
 }
 
 /// Biblioteca: screenshots, vídeos e textos em %APPDATA%\SnapLens (history.json + images\ + videos\).
@@ -87,12 +88,12 @@ public sealed class Store
         return ids;
     }
 
-    /// Esquece os apagados de antes de `date` (já fora de qualquer janela de sincronização).
     public void PruneDismissed(DateTime date)
     {
-        if (DismissedSync.Values.All(d => d >= date)) return;
-        DismissedSync = DismissedSync.Where(kv => kv.Value >= date).ToDictionary(kv => kv.Key, kv => kv.Value);
-        SaveDismissed();
+        var next = DismissedSync.Where(kv => kv.Value >= date).ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (next.Count == DismissedSync.Count) return;
+        WriteJson(DismissedPath, next);
+        DismissedSync = next;
     }
 
     public string? PathFor(Item item) =>
@@ -101,112 +102,125 @@ public sealed class Store
     public Item AddImage(byte[] png, ItemKind kind, string? text = null)
     {
         var name = Guid.NewGuid().ToString().ToUpperInvariant() + ".png";
-        System.IO.File.WriteAllBytes(Path.Combine(ImagesDir, name), png);
-        return Insert(new Item { Kind = kind, Text = text, File = name });
+        var path = Path.Combine(ImagesDir, name);
+        System.IO.File.WriteAllBytes(path, png);
+        try { return Insert(new Item { Kind = kind, Text = text, File = name }); }
+        catch { System.IO.File.Delete(path); throw; }
     }
 
     public Item AddText(string text, ItemKind kind, string? source = null) =>
         Insert(new Item { Kind = kind, Text = text, Source = source });
 
     public Item AddVideo(string file, double duration, string? source) =>
-        Insert(new Item { Kind = ItemKind.video, File = file, Source = source, Duration = duration });
+        Insert(new Item { Kind = ItemKind.video, File = file, Duration = duration, Source = source });
 
     private Item Insert(Item item)
     {
-        Items.Insert(0, item);
-        // Vídeos ficam fora do limite: só o usuário os apaga.
-        while (Items.Count(i => i.Kind != ItemKind.video) > MaxItems)
-        {
-            var last = Items.Last(i => i.Kind != ItemKind.video);
-            DeleteFile(last);
-            Items.Remove(last);
-            Dismiss(new[] { last });
-        }
-        Save();
+        var next = new List<Item>(Items);
+        next.Insert(0, item);
+        CommitWithLimit(next);
         Inserted?.Invoke(item);
         return item;
     }
 
     public Item? Find(Guid id) => Items.FirstOrDefault(i => i.Id == id);
 
-    /// Item vindo de outro dispositivo: grava o arquivo e insere na posição da data (sem disparar backup/sync).
     public void ImportSynced(Item item, byte[]? data)
     {
-        if (Items.Any(i => i.Id == item.Id)) return;
-        if (data != null && PathFor(item) is string path) System.IO.File.WriteAllBytes(path, data);
-        int at = Items.FindIndex(i => i.Date < item.Date);
-        Items.Insert(at < 0 ? Items.Count : at, item);
-        while (Items.Count(i => i.Kind != ItemKind.video) > MaxItems)
-        {
-            var last = Items.Last(i => i.Kind != ItemKind.video);
-            DeleteFile(last);
-            Items.Remove(last);
-            Dismiss(new[] { last });
-        }
-        Save();
+        if (SyncKnownIds().Contains(item.Id)) return;
+        var path = PathFor(item);
+        if (data != null && path != null) System.IO.File.WriteAllBytes(path, data);
+        var next = new List<Item>(Items);
+        int at = next.FindIndex(i => i.Date < item.Date);
+        next.Insert(at < 0 ? next.Count : at, item);
+        try { CommitWithLimit(next); }
+        catch { if (path != null) System.IO.File.Delete(path); throw; }
     }
 
     public void Update(Item item)
     {
-        int i = Items.FindIndex(x => x.Id == item.Id);
-        if (i < 0) return;
-        Items[i] = item;
-        Save();
+        int at = Items.FindIndex(i => i.Id == item.Id);
+        if (at < 0) return;
+        var next = new List<Item>(Items);
+        next[at] = item;
+        Commit(next);
     }
 
-    public void Remove(Item item)
+    public Item? Update(Guid id, Action<Item> mutate)
     {
-        DeleteFile(item);
-        Items.RemoveAll(i => i.Id == item.Id);
-        Dismiss(new[] { item });
-        Save();
+        if (Find(id) is not Item item) return null;
+        var current = item.Copy();
+        mutate(current);
+        Update(current);
+        return current;
     }
 
-    public void Clear(Func<ItemKind, bool> match)
+    public void Remove(Item item) => RemoveItems(Items.Where(i => i.Id == item.Id).ToList());
+    public void Clear(Func<ItemKind, bool> match) => RemoveItems(Items.Where(i => match(i.Kind)).ToList());
+
+    private void RemoveItems(List<Item> removed)
     {
-        foreach (var item in Items.Where(i => match(i.Kind))) DeleteFile(item);
-        Dismiss(Items.Where(i => match(i.Kind)).ToList());
-        Items.RemoveAll(i => match(i.Kind));
-        Save();
+        var ids = removed.Select(i => i.Id).ToHashSet();
+        Dismiss(removed);
+        Commit(Items.Where(i => !ids.Contains(i.Id)).ToList());
+        foreach (var item in removed) DeleteFile(item);
+    }
+
+    private void CommitWithLimit(List<Item> next)
+    {
+        var removed = new List<Item>();
+        while (next.Count(i => i.Kind != ItemKind.video) > MaxItems)
+        {
+            var last = next.Last(i => i.Kind != ItemKind.video);
+            next.Remove(last);
+            removed.Add(last);
+        }
+        Dismiss(removed);
+        Commit(next);
+        foreach (var item in removed) DeleteFile(item);
     }
 
     private void DeleteFile(Item item)
     {
-        var p = PathFor(item);
-        if (p == null) return;
-        try { System.IO.File.Delete(p); } catch (Exception e) { Trace.Log("store: não apagou " + p + ": " + e.Message); }
+        if (PathFor(item) is not string path) return;
+        try { System.IO.File.Delete(path); }
+        catch (Exception e) { Trace.Log("store: falha ao apagar: " + e.Message); }
     }
 
     private void Dismiss(IEnumerable<Item> removed)
     {
-        var received = removed.Where(i => i.Device != null).ToList();
-        if (received.Count == 0) return;
-        foreach (var item in received) DismissedSync[item.Id] = item.Date;
-        SaveDismissed();
+        var next = new Dictionary<Guid, DateTime>(DismissedSync);
+        foreach (var item in removed.Where(i => i.Device != null)) next[item.Id] = item.Date;
+        if (next.Count == DismissedSync.Count) return;
+        WriteJson(DismissedPath, next);
+        DismissedSync = next;
     }
 
-    private void SaveDismissed()
+    private static void WriteJson<T>(string path, T value)
     {
-        try
-        {
-            var tmp = DismissedPath + ".tmp";
-            System.IO.File.WriteAllText(tmp, JsonSerializer.Serialize(DismissedSync, Json));
-            System.IO.File.Move(tmp, DismissedPath, true);
-        }
-        catch (Exception e) { Trace.Log("store: falha ao salvar apagados: " + e.Message); }
+        var tmp = path + ".tmp";
+        System.IO.File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json));
+        System.IO.File.Move(tmp, path, true);
     }
 
-    private void Save()
+    private void Commit(List<Item> next)
     {
-        try
-        {
-            var tmp = IndexPath + ".tmp";
-            System.IO.File.WriteAllText(tmp, JsonSerializer.Serialize(Items, Json));
-            System.IO.File.Move(tmp, IndexPath, true);
-        }
-        catch (Exception e) { Trace.Log("store: falha ao salvar: " + e.Message); }
+        WriteJson(IndexPath, next);
+        Items = next;
         Changed?.Invoke();
     }
+
+    public bool Try(Action operation)
+    {
+        try { operation(); return true; }
+        catch (Exception e)
+        {
+            Trace.Log("store: " + e.Message);
+            Toast.Show(Loc.L("Não foi possível salvar a Biblioteca: %@", e.Message), Icons.Warning);
+            return false;
+        }
+    }
+
 }
 
 public static class Images

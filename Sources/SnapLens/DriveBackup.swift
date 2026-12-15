@@ -10,6 +10,7 @@ final class DriveBackup: ObservableObject {
     @Published private(set) var status = ""
     @Published private(set) var running = false
     private var rerun = false
+    private var retry = CloudRetry()
     private var timer: Timer?
 
     // MARK: Preferências
@@ -43,6 +44,14 @@ final class DriveBackup: ObservableObject {
         NotificationCenter.default.addObserver(forName: Store.inserted, object: Store.shared, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.run() }
         }
+        NotificationCenter.default.addObserver(forName: CloudDrive.didConnect, object: nil, queue: .main) { [weak self] note in
+            guard let drive = note.object as? CloudDrive else { return }
+            MainActor.assumeIsolated {
+                guard let self, Self.drive == drive else { return }
+                self.retry.reset()
+                self.run()
+            }
+        }
         // Tenta de novo o que ficou pendente (sem rede, Mac dormindo…) a cada 15 minutos.
         timer = Timer.scheduledTimer(withTimeInterval: 900, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.run() }
@@ -56,7 +65,9 @@ final class DriveBackup: ObservableObject {
     /// Envia os itens pendentes. `all`: inclui os anteriores à ativação do backup.
     func run(all: Bool = false) {
         guard let drive = Self.drive else { status = ""; return }
-        if all { Self.since = .distantPast }
+        if all { Self.since = .distantPast; retry.reset() }
+        guard !drive.needsReconnect else { status = L("Backup pausado: %@", drive.reconnectMessage); return }
+        guard retry.allows(at: CloudRetry.now) else { return }
         if running { rerun = true; return }
         running = true
         Task { @MainActor in
@@ -64,7 +75,7 @@ final class DriveBackup: ObservableObject {
             repeat {
                 rerun = false
                 await process(drive)
-            } while rerun && Self.drive == drive
+            } while rerun && Self.drive == drive && !drive.needsReconnect && retry.allows(at: CloudRetry.now)
         }
     }
 
@@ -82,9 +93,9 @@ final class DriveBackup: ObservableObject {
 
     private func process(_ drive: CloudDrive) async {
         let items = pending(drive)
-        guard !items.isEmpty else { status = L("Backup em dia"); return }
+        guard !items.isEmpty else { retry.reset(); status = L("Backup em dia"); return }
         for (n, item) in items.enumerated() {
-            guard Self.drive == drive else { return }
+            guard Self.drive == drive, !drive.needsReconnect else { return }
             status = L("Enviando %@ de %@…", String(n + 1), String(items.count))
             do {
                 guard let p = payload(for: item) else { continue }
@@ -92,13 +103,15 @@ final class DriveBackup: ObservableObject {
                 // O item pode ter mudado (link compartilhado, apagado) enquanto o envio rodava.
                 guard var current = Store.shared.items.first(where: { $0.id == item.id }) else { continue }
                 current.backups = (current.backups ?? [:]).merging([drive.rawValue: r.id]) { _, new in new }
-                Store.shared.update(current)
+                try Store.shared.update(current)
             } catch {
+                retry.failed(at: CloudRetry.now)
                 Trace.log("backup \(drive.rawValue) ERRO: \(error.localizedDescription)")
                 status = L("Backup pausado: %@", error.localizedDescription)
                 return // tenta de novo no próximo item novo ou em 15 minutos
             }
         }
+        retry.reset()
         status = L("Backup em dia")
     }
 

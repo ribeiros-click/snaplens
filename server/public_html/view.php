@@ -30,7 +30,7 @@ $h = fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $gone ? t('Link indisponível') : t('Screenshot') ?> · SnapLens</title>
 <meta name="robots" content="noindex">
-<?php if (!$gone): ?>
+<?php if (!$gone && !$once): ?>
 <meta property="og:title" content="<?= $h(t('Compartilhado com') . ' SnapLens') ?>">
 <meta property="og:image" content="<?= $h("$base/i/$id") ?>">
 <meta property="og:image:width" content="<?= (int) $m['width'] ?>">

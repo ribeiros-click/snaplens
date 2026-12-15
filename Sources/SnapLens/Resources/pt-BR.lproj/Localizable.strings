@@ -1,1 +1,10 @@
 /* pt-BR é o idioma-base: as chaves já são o texto. */
+
+/* Captura anônima e persistência */
+"Print anônimo" = "Print anônimo";
+"Print anônimo · somente copiar · sem Biblioteca ou sincronização" = "Print anônimo · somente copiar · sem Biblioteca ou sincronização";
+"Print anônimo copiado · não salvo na Biblioteca" = "Print anônimo copiado · não salvo na Biblioteca";
+"Não foi possível salvar a Biblioteca: %@" = "Não foi possível salvar a Biblioteca: %@";
+"Não foi possível copiar a imagem" = "Não foi possível copiar a imagem";
+
+"Reconectar…" = "Reconectar…";

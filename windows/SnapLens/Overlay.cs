@@ -5,7 +5,6 @@ using static SnapLens.Loc;
 
 namespace SnapLens;
 
-public enum ShotAction { copy, save, ocr, describe, share, lens }
 
 public enum Tool { rect, ellipse, line, arrow, pen, text }
 
@@ -25,6 +24,7 @@ public sealed class OverlayForm : Form
 
     private readonly Bitmap clean, dimmed;
     private readonly ShotAction? autoAction;
+    private readonly CaptureMode captureMode;
     private readonly Action<ShotAction, byte[]> onFinish;
     private readonly float s; // escala de DPI desta tela
 
@@ -65,10 +65,11 @@ public sealed class OverlayForm : Form
     private TextBox? textField;
     private bool finished;
 
-    public OverlayForm(Screen screen, Bitmap image, ShotAction? autoAction, Action<ShotAction, byte[]> onFinish)
+    public OverlayForm(Screen screen, Bitmap image, ShotAction? autoAction, Action<ShotAction, byte[]> onFinish, CaptureMode mode = CaptureMode.Standard)
     {
         clean = image;
         this.autoAction = autoAction;
+        captureMode = mode;
         this.onFinish = onFinish;
         dimmed = new Bitmap(image.Width, image.Height, PixelFormat.Format32bppPArgb);
         using (var g = Graphics.FromImage(dimmed))
@@ -99,11 +100,11 @@ public sealed class OverlayForm : Form
         return GetDpiForMonitor(hmon, 0, out uint dx, out _) == 0 ? dx : 96;
     }
 
-    public static void Present(Screen screen, Bitmap image, ShotAction? autoAction, Action<ShotAction, byte[]> onFinish)
+    public static void Present(Screen screen, Bitmap image, ShotAction? autoAction, Action<ShotAction, byte[]> onFinish, CaptureMode mode = CaptureMode.Standard)
     {
         Trace.Log($"present: screen={screen.Bounds} image={image.Width}x{image.Height} auto={autoAction}");
         CloseAll(); // nunca empilha dois overlays
-        var f = new OverlayForm(screen, image, autoAction, onFinish);
+        var f = new OverlayForm(screen, image, autoAction, onFinish, mode);
         Current = f;
         f.Show();
         f.Bounds = screen.Bounds; // reafirma após eventual troca de DPI ao criar a janela
@@ -169,6 +170,8 @@ public sealed class OverlayForm : Form
 
         DrawPill(g, "✕  " + L("Cancelar") + "  (Esc)", new PointF(Width / 2f, 16 * s), centered: true, out cancelRect);
 
+        if (captureMode == CaptureMode.Anonymous)
+            DrawPill(g, L("Print anônimo · somente copiar · sem Biblioteca ou sincronização"), new PointF(Width / 2f, 100 * s), true, out _);
         if (selection is not Rectangle r)
         {
             var timer = idleCountdown is int c ? L(" · fecha sozinho em %@s", c) : "";
@@ -553,11 +556,14 @@ public sealed class OverlayForm : Form
         toolbar.Add(new Button { Tip = "|" });
         toolbar.Add(GlyphButton(Icons.Undo, L("Desfazer (Ctrl+Z)"), Undo));
         toolbar.Add(new Button { Tip = "|" });
-        toolbar.Add(GlyphButton(Icons.Search, L("Buscar com Google Lens"), () => Finish(ShotAction.lens)));
-        toolbar.Add(new Button { Tip = L("Descrever com IA"), Click = () => Finish(ShotAction.describe), Draw = DrawSparkles });
-        toolbar.Add(new Button { Tip = L("Extrair texto (OCR)"), Click = () => Finish(ShotAction.ocr), Draw = DrawOcrIcon });
-        toolbar.Add(GlyphButton(Icons.Link, L("Compartilhar por link público"), () => Finish(ShotAction.share)));
-        toolbar.Add(GlyphButton(Icons.Save, L("Salvar (Ctrl+S)"), () => Finish(ShotAction.save)));
+        if (captureMode.RecordsHistory())
+        {
+            toolbar.Add(GlyphButton(Icons.Search, L("Buscar com Google Lens"), () => Finish(ShotAction.lens)));
+            toolbar.Add(new Button { Tip = L("Descrever com IA"), Click = () => Finish(ShotAction.describe), Draw = DrawSparkles });
+            toolbar.Add(new Button { Tip = L("Extrair texto (OCR)"), Click = () => Finish(ShotAction.ocr), Draw = DrawOcrIcon });
+            toolbar.Add(GlyphButton(Icons.Link, L("Compartilhar por link público"), () => Finish(ShotAction.share)));
+            toolbar.Add(GlyphButton(Icons.Save, L("Salvar (Ctrl+S)"), () => Finish(ShotAction.save)));
+        }
         toolbar.Add(GlyphButton(Icons.Copy, L("Copiar (Ctrl+C / Enter)"), () => Finish(ShotAction.copy)));
         toolbar.Add(new Button { Tip = L("Refazer seleção (botão direito)"), Click = ResetSelection, Draw = DrawDashedRect });
         toolbar.Add(GlyphButton(Icons.Cancel, L("Cancelar captura (Esc)"), Cancel));
@@ -694,6 +700,7 @@ public sealed class OverlayForm : Form
 
     private void Finish(ShotAction action)
     {
+        if (!captureMode.Allows(action)) return;
         if (finished) return;
         Trace.Log($"finish({action}) sel={selection} annotations={annotations.Count}");
         CommitText();

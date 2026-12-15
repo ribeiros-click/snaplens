@@ -3,6 +3,19 @@
 Cada PR que muda algo visível adiciona uma linha na seção da versão atual (a do arquivo `VERSION`).
 O texto da seção vira as notas da release no GitHub, publicada a cada merge no `main`.
 
+## 1.13.1
+- **Correção:** conexão expirada com o Google Drive mostra “Reconectar…” em Ajustes e pausa novas tentativas até um novo login, preservando a pasta e as preferências de backup e sincronização.
+- **Correção:** falhas temporárias de backup e sincronização respeitam um intervalo progressivo entre tentativas; a reconexão retoma os envios pendentes.
+- **Diagnóstico:** log identifica versão e build, suspensão e retomada do Mac e recuperação da interface; o painel Sobre mostra a versão instalada.
+
+## 1.13
+- **Correção:** o monitor de diagnóstico não encerra mais o aplicativo ao detectar uma pausa prolongada, evitando fechamentos inesperados após suspensão ou atrasos na interface do macOS.
+- **Novo:** Print anônimo no menu e por atalho (⌃⌥⇧P no Mac; Ctrl+Alt+Shift+P no Windows): selecione, anote e copie sem salvar na Biblioteca, fazer backup ou sincronizar. A cópia recebe marcadores de privacidade na área de transferência.
+- **Correção:** links de visualização única são consumidos de forma atômica, sem cache; a primeira entrega remove o arquivo do servidor. Consultas HEAD não consomem o link, e a imagem é omitida dos metadados de prévia social.
+- **Correção:** itens recebidos por sincronização e apagados localmente não reaparecem, inclusive após reiniciar o app.
+- **Correção:** falhas ao salvar arquivos ou o índice da Biblioteca são informadas e não publicam itens incompletos nem notificam backup/sincronização de uma inserção que falhou.
+- **Correção:** compartilhar preserva os metadados atualizados de backup e sincronização, e não restaura itens apagados durante o envio.
+
 ## 1.12.1
 - **Correção:** um item recebido de outro computador e apagado aqui não volta mais na sincronização seguinte (Mac e Windows).
 - **Correção:** as abas dos Ajustes ficavam escondidas atrás de “»” no macOS 26.

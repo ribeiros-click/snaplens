@@ -129,6 +129,7 @@ public sealed class TrayApp : ApplicationContext
     {
         switch (action)
         {
+            case ShortcutAction.anonymous: _ = StartCapture(true, null, CaptureMode.Anonymous); break;
             case ShortcutAction.region: _ = StartCapture(true, null); break;
             case ShortcutAction.full: _ = StartCapture(false, null); break;
             case ShortcutAction.ocr: _ = StartCapture(true, ShotAction.ocr); break;
@@ -194,7 +195,7 @@ public sealed class TrayApp : ApplicationContext
 
     private void CancelCapture() => OverlayForm.CloseAll();
 
-    private async Task StartCapture(bool region, ShotAction? auto)
+    private async Task StartCapture(bool region, ShotAction? auto, CaptureMode mode = CaptureMode.Standard)
     {
         // Atalho pressionado de novo com o overlay aberto: cancela em vez de empilhar outro.
         Trace.Log($"startCapture region={region} auto={auto} anyVisible={OverlayForm.AnyVisible} starting={isStartingCapture}");
@@ -211,7 +212,7 @@ public sealed class TrayApp : ApplicationContext
             if (image == null) { Toast.Show(L("Não foi possível capturar a tela"), Icons.Warning); return; }
             if (region)
             {
-                OverlayForm.Present(screen, image, auto, (action, data) => _ = Finish(action, data));
+                OverlayForm.Present(screen, image, auto, (action, data) => _ = Finish(action, data, mode), mode);
                 if (OverlayForm.Current is OverlayForm f)
                 {
                     // Saída de emergência: Esc global (não depende de a janela ter o foco do teclado).
@@ -227,35 +228,47 @@ public sealed class TrayApp : ApplicationContext
             {
                 byte[] png;
                 using (image) png = Images.ToPng(image);
-                await Finish(ShotAction.copy, png);
+                await Finish(ShotAction.copy, png, mode);
             }
         }
+        catch (Exception e) { Toast.Show(e.Message, Icons.Warning); }
         finally { isStartingCapture = false; }
     }
 
-    private async Task Finish(ShotAction action, byte[] data)
+    private async Task Finish(ShotAction action, byte[] data, CaptureMode mode = CaptureMode.Standard)
     {
-        Trace.Log($"finish action={action} bytes={data.Length}");
-        var item = store.AddImage(data, ItemKind.screenshot);
-        switch (action)
+        if (!mode.Allows(action)) return;
+        if (!mode.RecordsHistory())
         {
-            case ShotAction.copy:
-                CopyImage(data);
-                Toast.Show(L("Screenshot copiado e salvo no histórico"), Icons.Camera);
-                break;
-            case ShotAction.save:
-                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SnapLens");
-                Directory.CreateDirectory(dir);
-                var path = Path.Combine(dir, $"Screenshot {Format.Stamp(DateTime.Now)}.png");
-                await File.WriteAllBytesAsync(path, data);
-                CopyImage(data);
-                Toast.Show(L("Salvo em Imagens/SnapLens e copiado"), Icons.Save);
-                break;
-            case ShotAction.ocr: await RunOCR(item); break;
-            case ShotAction.describe: await RunDescribe(item); break;
-            case ShotAction.share: await Share(item); break;
-            case ShotAction.lens: await RunLens(item); break;
+            if (!TryCopyImage(data, privateCopy: true)) return;
+            Toast.Show(L("Print anônimo copiado · não salvo na Biblioteca"), Icons.Copy);
+            return;
         }
+        try
+        {
+            Trace.Log($"finish action={action} bytes={data.Length}");
+            var item = store.AddImage(data, ItemKind.screenshot);
+            switch (action)
+            {
+                case ShotAction.copy:
+                    CopyImage(data);
+                    Toast.Show(L("Screenshot copiado e salvo no histórico"), Icons.Camera);
+                    break;
+                case ShotAction.save:
+                    var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "SnapLens");
+                    Directory.CreateDirectory(dir);
+                    var path = Path.Combine(dir, $"Screenshot {Format.Stamp(DateTime.Now)}.png");
+                    await File.WriteAllBytesAsync(path, data);
+                    CopyImage(data);
+                    Toast.Show(L("Salvo em Imagens/SnapLens e copiado"), Icons.Save);
+                    break;
+                case ShotAction.ocr: await RunOCR(item); break;
+                case ShotAction.describe: await RunDescribe(item); break;
+                case ShotAction.share: await Share(item); break;
+                case ShotAction.lens: await RunLens(item); break;
+            }
+        }
+        catch (Exception e) { Toast.Show(e.Message, Icons.Warning); }
     }
 
     /// O Google não tem API pública do Lens; ele aceita `uploadbyurl`, então a imagem vai para o servidor
@@ -293,16 +306,24 @@ public sealed class TrayApp : ApplicationContext
         if (item.ShareDrive != null) await Revoke(item, quiet: true);
         if (options.Destination.Drive() is CloudDrive drive) { await UploadToDrive(item, path, drive, seconds); return; }
         Toast.Show(L("Enviando para %@…", ShareConfig.Server.Replace("https://", "")), Icons.Link);
+        string? pendingId = null;
+        string? pendingToken = null;
         try
         {
             var r = await ShareClient.Upload(await File.ReadAllBytesAsync(path), seconds, onceWanted);
-            item.ShareID = r.Id;
-            item.ShareURL = r.Url;
-            item.ShareExpires = r.ExpiresAt is double e && e > 0 ? DateTimeOffset.FromUnixTimeSeconds((long)e).LocalDateTime : null;
-            item.ShareToken = r.DeleteToken;
-            item.ShareOnce = r.Once;
-            item.ShareDrive = null;
-            store.Update(item);
+            pendingId = r.Id; pendingToken = r.DeleteToken;
+            var updated = store.Update(item.Id, current =>
+            {
+                current.ShareID = r.Id;
+                current.ShareURL = r.Url;
+                current.ShareExpires = r.ExpiresAt is double e && e > 0 ? DateTimeOffset.FromUnixTimeSeconds((long)e).LocalDateTime : null;
+                current.ShareToken = r.DeleteToken;
+                current.ShareOnce = r.Once;
+                current.ShareDrive = null;
+            });
+            if (updated == null) { await ShareClient.Revoke(r.Id, r.DeleteToken); return; }
+            item = updated;
+            pendingId = null;
             CopyText(r.Url);
             bool once = r.Once ?? false;
             Toast.Show(L("Link copiado · %@", ShareClient.ExpiryText(item.ShareExpires)) + (once ? " · " + L("visualização única") : ""), Icons.Link);
@@ -310,6 +331,11 @@ public sealed class TrayApp : ApplicationContext
         }
         catch (Exception e)
         {
+            if (pendingId != null)
+            {
+                try { await ShareClient.Revoke(pendingId, pendingToken!); }
+                catch (Exception cleanupError) { Trace.Log("share: limpeza pendente: " + cleanupError.Message); }
+            }
             Trace.Log("share ERRO: " + e.Message);
             Toast.Show(e is AppError ? e.Message : L("Compartilhar: %@", e.Message), Icons.Warning);
         }
@@ -320,22 +346,34 @@ public sealed class TrayApp : ApplicationContext
     {
         Toast.Show(L("Enviando para %@…", drive.Name()), Icons.Link);
         DateTime? expires = seconds > 0 ? DateTime.Now.AddSeconds(seconds) : null;
+        string? pendingId = null;
         try
         {
             var r = await Cloud.Upload(drive, await File.ReadAllBytesAsync(path), $"SnapLens {item.Date:yyyy-MM-dd HH.mm.ss}.png", expires);
-            item.ShareID = r.Id;
-            item.ShareURL = r.Url;
-            item.ShareExpires = expires;
-            item.ShareToken = null;
-            item.ShareOnce = null;
-            item.ShareDrive = drive.Key();
-            store.Update(item);
+            pendingId = r.Id;
+            var updated = store.Update(item.Id, current =>
+            {
+                current.ShareID = r.Id;
+                current.ShareURL = r.Url;
+                current.ShareExpires = expires;
+                current.ShareToken = null;
+                current.ShareOnce = null;
+                current.ShareDrive = drive.Key();
+            });
+            if (updated == null) { await Cloud.Delete(drive, r.Id); return; }
+            item = updated;
+            pendingId = null;
             CopyText(r.Url);
             Toast.Show(L("Link copiado · %@", ShareClient.ExpiryText(expires)), Icons.Link);
             ShowShareResult(r.Url, expires, "", false, drive);
         }
         catch (Exception e)
         {
+            if (pendingId != null)
+            {
+                try { await Cloud.Delete(drive, pendingId); }
+                catch (Exception cleanupError) { Trace.Log("share: limpeza pendente: " + cleanupError.Message); }
+            }
             Trace.Log($"share {drive.Key()} ERRO: " + e.Message);
             Toast.Show(e is AppError ? e.Message : L("Compartilhar: %@", e.Message), Icons.Warning);
         }
@@ -389,7 +427,7 @@ public sealed class TrayApp : ApplicationContext
         catch (AppError e) { Toast.Show(e.Message, Icons.Warning); return; }
         if (text.Length == 0) { Toast.Show(L("Nenhum texto encontrado"), Icons.Warning); return; }
         CopyText(text);
-        store.AddText(text, ItemKind.ocr);
+        if (!store.Try(() => store.AddText(text, ItemKind.ocr))) return;
         Toast.Dismiss();
         OcrResultForm.ShowResult(text, t => { CopyText(t); Toast.Show(L("Texto copiado")); });
     }
@@ -481,7 +519,9 @@ public sealed class TrayApp : ApplicationContext
 
     // MARK: Área de transferência
 
-    public void CopyImage(byte[] png)
+    public void CopyImage(byte[] png) => TryCopyImage(png, privateCopy: false);
+
+    private bool TryCopyImage(byte[] png, bool privateCopy)
     {
         try
         {
@@ -489,10 +529,17 @@ public sealed class TrayApp : ApplicationContext
             var obj = new DataObject();
             if (img != null) obj.SetImage(img);
             obj.SetData("PNG", false, new MemoryStream(png)); // apps modernos preservam transparência/qualidade
+            if (privateCopy)
+            {
+                obj.SetData("ExcludeClipboardContentFromMonitorProcessing", false, new MemoryStream(BitConverter.GetBytes(1)));
+                obj.SetData("CanIncludeInClipboardHistory", false, new MemoryStream(BitConverter.GetBytes(0)));
+                obj.SetData("CanUploadToCloudClipboard", false, new MemoryStream(BitConverter.GetBytes(0)));
+            }
             Clipboard.SetDataObject(obj, true, 5, 100);
         }
-        catch (Exception e) { Trace.Log("copyImage: " + e.Message); }
+        catch (Exception e) { Trace.Log("copyImage: " + e.Message); Toast.Show(e.Message, Icons.Warning); return false; }
         ownClipboardSeq = GetClipboardSequenceNumber(); // não registrar nossa própria cópia
+        return true;
     }
 
     public void CopyText(string text)

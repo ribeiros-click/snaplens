@@ -68,12 +68,12 @@ final class Store: ObservableObject {
     /// Ids que a sincronização não deve baixar: os que já estão aqui e os recebidos que foram apagados.
     var syncKnownIDs: Set<UUID> { Set(items.map(\.id)).union(dismissedSync.keys) }
 
-    /// Esquece os apagados de antes de `date` (já fora de qualquer janela de sincronização).
-    func pruneDismissed(before date: Date) {
+    /// Esquece apenas exclusões fora da maior janela possível de sincronização.
+    func pruneDismissed(before date: Date) throws {
         let kept = dismissedSync.filter { $0.value >= date }
         guard kept.count != dismissedSync.count else { return }
+        try persistDismissed(kept)
         dismissedSync = kept
-        saveDismissed()
     }
 
     func url(for item: Item) -> URL? {
@@ -81,87 +81,126 @@ final class Store: ObservableObject {
     }
 
     @discardableResult
-    func addImage(data: Data, kind: ItemKind, text: String? = nil) -> Item {
+    func addImage(data: Data, kind: ItemKind, text: String? = nil) throws -> Item {
         let name = UUID().uuidString + ".png"
-        try? data.write(to: imagesDir.appendingPathComponent(name))
-        return insert(Item(kind: kind, text: text, file: name))
+        let url = imagesDir.appendingPathComponent(name)
+        try data.write(to: url, options: .atomic)
+        do { return try insert(Item(kind: kind, text: text, file: name)) }
+        catch { try? FileManager.default.removeItem(at: url); throw error }
     }
 
     @discardableResult
-    func addText(_ text: String, kind: ItemKind, source: String? = nil) -> Item {
-        insert(Item(kind: kind, text: text, source: source))
+    func addText(_ text: String, kind: ItemKind, source: String? = nil) throws -> Item {
+        try insert(Item(kind: kind, text: text, source: source))
     }
 
     @discardableResult
-    func addVideo(file: String, duration: Double, source: String?) -> Item {
-        insert(Item(kind: .video, file: file, source: source, duration: duration))
+    func addVideo(file: String, duration: Double, source: String?) throws -> Item {
+        try insert(Item(kind: .video, file: file, source: source, duration: duration))
     }
 
-    private func insert(_ item: Item) -> Item {
-        items.insert(item, at: 0)
-        // Vídeos ficam fora do limite: só o usuário os apaga.
-        while items.filter({ $0.kind != .video }).count > Self.maxItems,
-              let last = items.last(where: { $0.kind != .video }) {
-            remove(last)
-        }
-        save()
+    private func insert(_ item: Item) throws -> Item {
+        var next = items
+        next.insert(item, at: 0)
+        try commitWithLimit(next)
         NotificationCenter.default.post(name: Self.inserted, object: self)
         return item
     }
 
-    /// Item vindo de outro dispositivo: grava o arquivo e insere na posição da data (sem disparar backup/sync).
-    func importSynced(_ item: Item, data: Data?) {
-        guard !items.contains(where: { $0.id == item.id }) else { return }
-        if let data, let u = url(for: item) { try? data.write(to: u) }
-        let i = items.firstIndex(where: { $0.date < item.date }) ?? items.count
-        items.insert(item, at: i)
-        while items.filter({ $0.kind != .video }).count > Self.maxItems,
-              let last = items.last(where: { $0.kind != .video }) {
-            remove(last)
-        }
-        save()
+    /// Revalida após o download: o usuário pode ter apagado o item enquanto a rede respondia.
+    func importSynced(_ item: Item, data: Data?) throws {
+        guard !syncKnownIDs.contains(item.id) else { return }
+        let fileURL = url(for: item)
+        if let data, let fileURL { try data.write(to: fileURL, options: .atomic) }
+        var next = items
+        let i = next.firstIndex(where: { $0.date < item.date }) ?? next.count
+        next.insert(item, at: i)
+        do { try commitWithLimit(next) }
+        catch { if let fileURL { try? FileManager.default.removeItem(at: fileURL) }; throw error }
     }
 
-    func update(_ item: Item) {
+    func update(_ item: Item) throws {
         guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
-        items[i] = item
-        save()
+        var next = items
+        next[i] = item
+        try persist(next)
+        items = next
     }
 
-    func remove(_ item: Item) {
-        if let u = url(for: item) { try? FileManager.default.removeItem(at: u) }
-        items.removeAll { $0.id == item.id }
-        dismiss([item])
-        save()
+    /// Altera somente os campos desejados da versão mais recente do item.
+    @discardableResult
+    func update(id: UUID, mutate: (inout Item) -> Void) throws -> Item? {
+        guard var current = items.first(where: { $0.id == id }) else { return nil }
+        mutate(&current)
+        try update(current)
+        return current
     }
 
-    func clear(where match: (ItemKind) -> Bool) {
-        for item in items where match(item.kind) {
-            if let u = url(for: item) { try? FileManager.default.removeItem(at: u) }
+    func remove(_ item: Item) throws {
+        try removeItems(items.filter { $0.id == item.id })
+    }
+
+    func clear(where match: (ItemKind) -> Bool) throws {
+        try removeItems(items.filter { match($0.kind) })
+    }
+
+    private func removeItems(_ removed: [Item]) throws {
+        let ids = Set(removed.map(\.id))
+        // Persiste a exclusão antes de apagar arquivos ou publicar a nova Biblioteca.
+        try dismiss(removed)
+        let next = items.filter { !ids.contains($0.id) }
+        try persist(next)
+        items = next
+        removed.forEach(deleteFile)
+    }
+
+    private func commitWithLimit(_ proposed: [Item]) throws {
+        var next = proposed
+        var removed: [Item] = []
+        while next.filter({ $0.kind != .video }).count > Self.maxItems,
+              let i = next.lastIndex(where: { $0.kind != .video }) {
+            removed.append(next.remove(at: i))
         }
-        dismiss(items.filter { match($0.kind) })
-        items.removeAll { match($0.kind) }
-        save()
+        try dismiss(removed)
+        try persist(next)
+        items = next
+        removed.forEach(deleteFile)
     }
 
-    private func dismiss(_ removed: [Item]) {
+    private func deleteFile(_ item: Item) {
+        guard let u = url(for: item) else { return }
+        do { try FileManager.default.removeItem(at: u) }
+        catch { Trace.log("store: falha ao apagar arquivo: \(error.localizedDescription)") }
+    }
+
+    private func dismiss(_ removed: [Item]) throws {
         let received = removed.filter { $0.device != nil }
         guard !received.isEmpty else { return }
-        for item in received { dismissedSync[item.id] = item.date }
-        saveDismissed()
+        var next = dismissedSync
+        for item in received { next[item.id] = item.date }
+        try persistDismissed(next)
+        dismissedSync = next
     }
 
-    private func saveDismissed() {
-        if let data = try? JSONEncoder().encode(dismissedSync) {
-            try? data.write(to: dismissedURL, options: .atomic)
+    private func persistDismissed(_ next: [UUID: Date]) throws {
+        try JSONEncoder().encode(next).write(to: dismissedURL, options: .atomic)
+    }
+
+    private func persist(_ next: [Item]) throws {
+        try JSONEncoder().encode(next).write(to: indexURL, options: .atomic)
+    }
+
+    /// Adaptador para ações da interface: nenhum aviso de sucesso após falha de persistência.
+    @discardableResult
+    func perform<T>(_ operation: () throws -> T) -> T? {
+        do { return try operation() }
+        catch {
+            Trace.log("store: \(error.localizedDescription)")
+            Toast.show(L("Não foi possível salvar a Biblioteca: %@", error.localizedDescription), symbol: "exclamationmark.triangle.fill")
+            return nil
         }
     }
 
-    private func save() {
-        if let data = try? JSONEncoder().encode(items) {
-            try? data.write(to: indexURL, options: .atomic)
-        }
-    }
 }
 
 func pngData(from image: NSImage) -> Data? {

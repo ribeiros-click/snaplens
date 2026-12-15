@@ -35,7 +35,7 @@ public sealed record Shortcut(int Key, int Mods)
     };
 }
 
-public enum ShortcutAction { region, full, ocr, describe, lens, record, history }
+public enum ShortcutAction { region, full, ocr, describe, lens, record, history, anonymous }
 
 public static class Shortcuts
 {
@@ -48,6 +48,7 @@ public static class Shortcuts
 
     public static string Title(this ShortcutAction a) => a switch
     {
+        ShortcutAction.anonymous => L("Print anônimo"),
         ShortcutAction.region => L("Capturar seleção"),
         ShortcutAction.full => L("Capturar tela inteira"),
         ShortcutAction.ocr => L("OCR de uma seleção"),
@@ -61,6 +62,7 @@ public static class Shortcuts
     /// caractere com AltGr no ABNT2; em outros layouts o usuário troca em Ajustes.
     public static Shortcut Default(this ShortcutAction a) => a switch
     {
+        ShortcutAction.anonymous => new((int)Keys.P, Shortcut.Ctrl | Shortcut.Alt | Shortcut.Shift),
         ShortcutAction.region => new((int)Keys.P, Shortcut.Ctrl | Shortcut.Alt),
         ShortcutAction.full => new((int)Keys.F, Shortcut.Ctrl | Shortcut.Alt),
         ShortcutAction.ocr => new((int)Keys.T, Shortcut.Ctrl | Shortcut.Alt),

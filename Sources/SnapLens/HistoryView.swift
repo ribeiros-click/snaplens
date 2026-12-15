@@ -47,9 +47,9 @@ struct HistoryView: View {
                 }
                 Button(role: .destructive) {
                     switch tab {
-                    case .images: store.clear { $0.isImage }
-                    case .videos: store.clear { $0 == .video }
-                    case .texts: store.clear { $0.isText }
+                    case .images: store.perform { try store.clear { $0.isImage } }
+                    case .videos: store.perform { try store.clear { $0 == .video } }
+                    case .texts: store.perform { try store.clear { $0.isText } }
                     }
                 } label: {
                     Label(L("Limpar"), systemImage: "trash")
@@ -209,7 +209,7 @@ private struct ImageCard: View {
                 Button { onOCR(item) } label: { Image(systemName: "text.viewfinder") }.help(L("Extrair texto (OCR)"))
                 Button { Exporter.export(item, store: store) } label: { Image(systemName: "square.and.arrow.up") }.help(L("Exportar…"))
                 Button { if let u = store.url(for: item) { NSWorkspace.shared.activateFileViewerSelecting([u]) } } label: { Image(systemName: "folder") }.help(L("Mostrar no Finder"))
-                Button { store.remove(item) } label: { Image(systemName: "trash") }.help(L("Apagar"))
+                Button { store.perform { try store.remove(item) } } label: { Image(systemName: "trash") }.help(L("Apagar"))
             }
             .buttonStyle(.borderless)
         }
@@ -259,7 +259,7 @@ private struct TextRow: View {
                 .help(L("Copiar")).buttonStyle(.borderless)
             Button { Exporter.export(item, store: store) } label: { Image(systemName: "square.and.arrow.up") }
                 .help(L("Exportar como .txt")).buttonStyle(.borderless)
-            Button { store.remove(item) } label: { Image(systemName: "trash") }
+            Button { store.perform { try store.remove(item) } } label: { Image(systemName: "trash") }
                 .help(L("Apagar")).buttonStyle(.borderless)
         }
         .padding(.vertical, 3)
@@ -297,7 +297,7 @@ private struct VideoCard: View {
                 Button { onPlay(item) } label: { Image(systemName: "play.fill") }.help(L("Reproduzir"))
                 Button { Exporter.export(item, store: store) } label: { Image(systemName: "square.and.arrow.up") }.help(L("Exportar…"))
                 Button { if let u = store.url(for: item) { NSWorkspace.shared.activateFileViewerSelecting([u]) } } label: { Image(systemName: "folder") }.help(L("Mostrar no Finder"))
-                Button { store.remove(item) } label: { Image(systemName: "trash") }.help(L("Apagar"))
+                Button { store.perform { try store.remove(item) } } label: { Image(systemName: "trash") }.help(L("Apagar"))
             }
             .buttonStyle(.borderless)
         }

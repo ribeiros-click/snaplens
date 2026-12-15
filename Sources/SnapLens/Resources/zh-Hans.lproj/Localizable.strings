@@ -292,3 +292,12 @@
 "Sincronizar agora" = "立即同步";
 "Ligue em cada computador (Mac ou Windows) conectado à mesma conta do Google Drive. As capturas dos últimos dias aparecem na Biblioteca de todos. Os arquivos ficam na pasta “SnapLens Sync” do Drive; apagar num computador não apaga nos outros." = "在每台连接到同一 Google Drive 账户的电脑（Mac 或 Windows）上开启。最近几天的截图会出现在所有电脑的资料库中。文件保存在 Drive 的“SnapLens Sync”文件夹中；在一台电脑上删除不会影响其他电脑。";
 "Conecte o Google Drive acima para sincronizar a Biblioteca entre computadores." = "请先在上方连接 Google Drive，以在电脑之间同步资料库。";
+
+/* Captura anônima e persistência */
+"Print anônimo" = "匿名截图";
+"Print anônimo · somente copiar · sem Biblioteca ou sincronização" = "匿名截图 · 仅复制 · 不保存到资料库或同步";
+"Print anônimo copiado · não salvo na Biblioteca" = "匿名截图已复制 · 未保存到资料库";
+"Não foi possível salvar a Biblioteca: %@" = "无法保存资料库：%@";
+"Não foi possível copiar a imagem" = "无法复制图像";
+
+"Reconectar…" = "重新连接…";

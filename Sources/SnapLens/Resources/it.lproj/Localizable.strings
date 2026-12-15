@@ -292,3 +292,12 @@
 "Sincronizar agora" = "Sincronizza ora";
 "Ligue em cada computador (Mac ou Windows) conectado à mesma conta do Google Drive. As capturas dos últimos dias aparecem na Biblioteca de todos. Os arquivos ficam na pasta “SnapLens Sync” do Drive; apagar num computador não apaga nos outros." = "Attivalo su ogni computer (Mac o Windows) collegato allo stesso account Google Drive. Le catture degli ultimi giorni compaiono nella Libreria di tutti. I file stanno nella cartella «SnapLens Sync» del Drive; eliminare su un computer non elimina sugli altri.";
 "Conecte o Google Drive acima para sincronizar a Biblioteca entre computadores." = "Collega Google Drive qui sopra per sincronizzare la Libreria tra computer.";
+
+/* Captura anônima e persistência */
+"Print anônimo" = "Screenshot anonimo";
+"Print anônimo · somente copiar · sem Biblioteca ou sincronização" = "Screenshot anonimo · solo copia · senza Libreria o sincronizzazione";
+"Print anônimo copiado · não salvo na Biblioteca" = "Screenshot anonimo copiato · non salvato nella Libreria";
+"Não foi possível salvar a Biblioteca: %@" = "Impossibile salvare la Libreria: %@";
+"Não foi possível copiar a imagem" = "Impossibile copiare l’immagine";
+
+"Reconectar…" = "Riconnetti…";

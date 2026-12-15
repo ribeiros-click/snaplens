@@ -169,3 +169,89 @@ public class SyncDismissedTests : IDisposable
         Assert.Equal(new[] { recent.Id }, new Store(dir).DismissedSync.Keys);
     }
 }
+
+public class StoreRegressionTests
+{
+    private static void WithStore(Action<Store, string> body)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "snaplens-test-" + Guid.NewGuid());
+        try { body(new Store(dir), dir); }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void DeletedSyncStaysDeletedAfterRestart() => WithStore((store, dir) =>
+    {
+        var item = new Item { Kind = ItemKind.clipboardText, Text = "received", Device = "Mac", SyncId = "remote" };
+        store.ImportSynced(item, null);
+        store.Remove(item);
+        var reloaded = new Store(dir);
+        Assert.Contains(item.Id, reloaded.SyncKnownIds());
+        reloaded.ImportSynced(item, null);
+        Assert.Empty(reloaded.Items);
+        reloaded.PruneDismissed(DateTime.Now.AddDays(-90));
+        Assert.Contains(item.Id, reloaded.SyncKnownIds());
+    });
+
+    [Fact]
+    public void ClearAndRetentionRememberSync() => WithStore((store, dir) =>
+    {
+        var item = new Item { Kind = ItemKind.ocr, Text = "received", Device = "Mac" };
+        store.ImportSynced(item, null);
+        store.Clear(k => k.IsText());
+        Assert.Contains(item.Id, new Store(dir).SyncKnownIds());
+        var old = new Item { Kind = ItemKind.ocr, Text = "old", Device = "Mac", Date = DateTime.Now.AddDays(-91) };
+        store.ImportSynced(old, null);
+        store.Remove(old);
+        store.PruneDismissed(DateTime.Now.AddDays(-90));
+        Assert.DoesNotContain(old.Id, new Store(dir).SyncKnownIds());
+    });
+
+    [Fact]
+    public void FailedImageWriteDoesNotInsert() => WithStore((store, _) =>
+    {
+        Directory.Delete(store.ImagesDir);
+        File.WriteAllBytes(store.ImagesDir, Array.Empty<byte>());
+        Assert.ThrowsAny<Exception>(() => store.AddImage(new byte[] { 1 }, ItemKind.screenshot));
+        Assert.Empty(store.Items);
+    });
+
+    [Fact]
+    public void FailedIndexWriteRollsBack() => WithStore((store, dir) =>
+    {
+        var original = store.AddText("keep", ItemKind.clipboardText);
+        var index = Path.Combine(dir, "history.json");
+        File.Delete(index);
+        Directory.CreateDirectory(index);
+        Assert.ThrowsAny<Exception>(() => store.AddImage(new byte[] { 1 }, ItemKind.screenshot));
+        Assert.Equal(new[] { original.Id }, store.Items.Select(i => i.Id));
+        Assert.Empty(Directory.GetFiles(store.ImagesDir));
+        Assert.ThrowsAny<Exception>(() => store.Remove(original));
+        Assert.Single(store.Items);
+    });
+
+    [Fact]
+    public void SharingPreservesLatestMetadata() => WithStore((store, _) =>
+    {
+        var stale = store.AddText("keep", ItemKind.clipboardText);
+        store.Update(stale.Id, current => { current.SyncId = "sync"; current.Backups = new() { ["gdrive"] = "backup" }; });
+        var updated = store.Update(stale.Id, current => { current.ShareID = "share"; current.ShareURL = "https://example.com"; });
+        Assert.Equal("sync", updated!.SyncId);
+        Assert.Equal("backup", updated.Backups!["gdrive"]);
+        store.Remove(stale);
+        Assert.Null(store.Update(stale.Id, current => current.ShareID = "orphan"));
+        Assert.Empty(store.Items);
+    });
+
+    [Fact]
+    public void AnonymousCaptureOnlyAllowsCopy()
+    {
+        Assert.False(CaptureMode.Anonymous.RecordsHistory());
+        foreach (var action in Enum.GetValues<ShotAction>())
+        {
+            Assert.Equal(action == ShotAction.copy, CaptureMode.Anonymous.Allows(action));
+            Assert.True(CaptureMode.Standard.Allows(action));
+        }
+        Assert.NotEqual(ShortcutAction.region.Default(), ShortcutAction.anonymous.Default());
+    }
+}

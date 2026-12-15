@@ -17,12 +17,14 @@ MainActor.assumeIsolated {
     }
     if let i = args.firstIndex(of: "--video-frames"), i + 1 < args.count {
         app.setActivationPolicy(.prohibited)
-        Shots.renderVideoFrames(to: URL(fileURLWithPath: args[i + 1]), language: i + 2 < args.count ? args[i + 2] : nil)
+        do { try Shots.renderVideoFrames(to: URL(fileURLWithPath: args[i + 1]), language: i + 2 < args.count ? args[i + 2] : nil) }
+        catch { fputs("Falha ao renderizar: \(error)\n", stderr); exit(1) }
         exit(0)
     }
     if let i = args.firstIndex(of: "--render-shots"), i + 1 < args.count {
         app.setActivationPolicy(.prohibited)
-        Shots.render(to: URL(fileURLWithPath: args[i + 1]), language: i + 2 < args.count ? args[i + 2] : nil)
+        do { try Shots.render(to: URL(fileURLWithPath: args[i + 1]), language: i + 2 < args.count ? args[i + 2] : nil) }
+        catch { fputs("Falha ao renderizar: \(error)\n", stderr); exit(1) }
         exit(0)
     }
     let delegate = AppDelegate()
