@@ -5,7 +5,7 @@ import SwiftUI
 /// sobre um "desktop" sintético (nenhuma captura de tela do usuário é usada).
 @MainActor
 enum Shots {
-    static func render(to dir: URL, language: String? = nil) {
+    static func render(to dir: URL, language: String? = nil) throws {
         let previousLang = L10n.selection
         if let language { L10n.selection = language }
         defer { if language != nil { L10n.selection = previousLang } }
@@ -17,6 +17,8 @@ enum Shots {
         if let cg = desktop.cgImage(forProposedRect: nil, context: nil, hints: nil) {
             let v = CaptureOverlay.preview(background: cg, size: desktop.size, selection: CGRect(x: 300, y: 190, width: 840, height: 470), annotated: true)
             if let img = snapshot(v, size: desktop.size) { write(img, dir.appendingPathComponent("overlay.png")) }
+            let anonymous = CaptureOverlay.preview(background: cg, size: desktop.size, selection: CGRect(x: 300, y: 190, width: 840, height: 470), mode: .anonymous)
+            if let img = snapshot(anonymous, size: desktop.size) { write(img, dir.appendingPathComponent("overlay-anonimo.png")) }
         }
 
         // 2. Biblioteca com itens de exemplo (store temporário).
@@ -24,17 +26,17 @@ enum Shots {
         let store = Store(dir: tmp)
         for (i, crop) in sampleCrops(from: desktop).enumerated() {
             if let data = pngData(from: crop) {
-                var it = store.addImage(data: data, kind: i == 3 ? .clipboardImage : .screenshot)
+                var it = try store.addImage(data: data, kind: i == 3 ? .clipboardImage : .screenshot)
                 if i == 0 {
                     it.shareID = "k3Qz8vLm2a"; it.shareURL = "https://lens.ribeiros.click/s/k3Qz8vLm2a"
                     it.shareExpires = Date().addingTimeInterval(6 * 86400); it.shareToken = "x"
-                    store.update(it)
+                    try store.update(it)
                 }
             }
         }
-        store.addText(L("Relatório de vendas — 3º trimestre") + "\n" + L("Região Sul: R$ 182.400 (+12%)\nRegião Sudeste: R$ 401.950 (+8%)"), kind: .ocr)
-        store.addText(L("A imagem mostra uma tabela de vendas por região com três colunas (Região, Receita, Variação)…"), kind: .ai, source: "Claude")
-        store.addText("https://developer.apple.com/documentation/vision", kind: .clipboardText)
+        try store.addText(L("Relatório de vendas — 3º trimestre") + "\n" + L("Região Sul: R$ 182.400 (+12%)\nRegião Sudeste: R$ 401.950 (+8%)"), kind: .ocr)
+        try store.addText(L("A imagem mostra uma tabela de vendas por região com três colunas (Região, Receita, Variação)…"), kind: .ai, source: "Claude")
+        try store.addText("https://developer.apple.com/documentation/vision", kind: .clipboardText)
         let history = HistoryView(store: store, onDescribe: { _ in }, onOCR: { _ in }, onCopyImage: { _ in }, onCopyText: { _ in },
                                   onPlay: { _ in }, onShare: { _ in }, onRevoke: { _ in }, onCopyImageData: { _ in })
         if let img = snapshot(NSHostingView(rootView: history), size: CGSize(width: 860, height: 560)) {
@@ -59,11 +61,23 @@ enum Shots {
             write(img, dir.appendingPathComponent("compartilhar.png"))
         }
         try? FileManager.default.removeItem(at: tmp)
+
+        // 5. Menu rápido nos três estilos e resultado da leitura de QR Code.
+        for style in QuickMenuStyle.allCases {
+            let v = NSHostingView(rootView: QuickMenuView(style: style, items: ShortcutAction.quickMenuItems, recording: false,
+                                                          onPick: { _ in }, onCancel: {}).padding(20))
+            if let img = snapshot(v, size: v.fittingSize) { write(img, dir.appendingPathComponent("menu-rapido-\(style.rawValue).png")) }
+        }
+        let qr = QRResultView(payloads: ["https://lens.ribeiros.click", "WIFI:T:WPA;S:Escritorio;P:senha-exemplo;;"].map(QRPayload.parse),
+                              onCopy: { _ in }, onOpen: { _ in })
+        if let img = snapshot(NSHostingView(rootView: qr), size: CGSize(width: 520, height: 420)) {
+            write(img, dir.appendingPathComponent("qrcode.png"))
+        }
     }
 
     // MARK: Quadros do vídeo de demonstração
 
-    static func renderVideoFrames(to dir: URL, language: String?) {
+    static func renderVideoFrames(to dir: URL, language: String?) throws {
         let previousLang = L10n.selection
         if let language { L10n.selection = language }
         defer { if language != nil { L10n.selection = previousLang } }
@@ -93,12 +107,12 @@ enum Shots {
         let store = Store(dir: tmp)
         for (i, crop) in sampleCrops(from: desktop).enumerated() {
             if let data = pngData(from: crop) {
-                var it = store.addImage(data: data, kind: i == 3 ? .clipboardImage : .screenshot)
-                if i == 0 { it.shareID = "k3Qz8vLm2a"; it.shareURL = "https://lens.ribeiros.click/s/k3Qz8vLm2a"; it.shareExpires = Date().addingTimeInterval(6 * 86400); it.shareToken = "x"; store.update(it) }
+                var it = try store.addImage(data: data, kind: i == 3 ? .clipboardImage : .screenshot)
+                if i == 0 { it.shareID = "k3Qz8vLm2a"; it.shareURL = "https://lens.ribeiros.click/s/k3Qz8vLm2a"; it.shareExpires = Date().addingTimeInterval(6 * 86400); it.shareToken = "x"; try store.update(it) }
             }
         }
-        store.addText(ocrText, kind: .ocr)
-        store.addText(L("A imagem mostra uma tabela de vendas por região com três colunas (Região, Receita, Variação)…"), kind: .ai, source: "Claude")
+        try store.addText(ocrText, kind: .ocr)
+        try store.addText(L("A imagem mostra uma tabela de vendas por região com três colunas (Região, Receita, Variação)…"), kind: .ai, source: "Claude")
         let history = HistoryView(store: store, onDescribe: { _ in }, onOCR: { _ in }, onCopyImage: { _ in }, onCopyText: { _ in }, onPlay: { _ in }, onShare: { _ in }, onRevoke: { _ in }, onCopyImageData: { _ in })
         if let w = snapshot(NSHostingView(rootView: history), size: CGSize(width: 900, height: 560)) {
             write(window(w, title: "SnapLens — " + L("Biblioteca"), over: desktop), dir.appendingPathComponent("08_library.png"))

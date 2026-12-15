@@ -1,6 +1,5 @@
 import AppKit
 
-enum ShotAction { case copy, save, ocr, describe, share, lens }
 
 enum Tool: Int, CaseIterable {
     case rect, ellipse, line, arrow, pen, text
@@ -65,7 +64,7 @@ final class CaptureOverlay {
 
     var isActive: Bool { window != nil || OverlayWindow.anyVisible }
 
-    func present(screen: NSScreen, image: CGImage, autoAction: ShotAction?,
+    func present(screen: NSScreen, image: CGImage, autoAction: ShotAction?, mode: CaptureMode = .standard,
                  onFinish: @escaping (ShotAction, Data) -> Void) {
         Trace.log("present: screen=\(screen.frame) image=\(image.width)x\(image.height) auto=\(String(describing: autoAction)) active=\(NSApp.isActive)")
         dismiss(reason: "present") // nunca empilha dois overlays
@@ -80,7 +79,7 @@ final class CaptureOverlay {
         w.isReleasedWhenClosed = false
         w.acceptsMouseMovedEvents = true // necessário para o timeout de inatividade enxergar o mouse
 
-        let v = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size), image: image, autoAction: autoAction)
+        let v = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size), image: image, autoAction: autoAction, captureMode: mode)
         // Captura a própria janela: fecha mesmo se `self.window` já tiver sido zerado por outro caminho.
         v.onFinish = { [weak self, weak w] action, data in
             Trace.log("onFinish: action=\(action) data=\(data?.count ?? 0)B")
@@ -131,8 +130,8 @@ final class CaptureOverlay {
     }
 
     /// Render offscreen do overlay (usado por `--render-shots` para os prints do site).
-    static func preview(background: CGImage, size: CGSize, selection: CGRect?, annotated: Bool = true) -> NSView {
-        let v = OverlayView(frame: CGRect(origin: .zero, size: size), image: background, autoAction: nil)
+    static func preview(background: CGImage, size: CGSize, selection: CGRect?, annotated: Bool = true, mode: CaptureMode = .standard) -> NSView {
+        let v = OverlayView(frame: CGRect(origin: .zero, size: size), image: background, autoAction: nil, captureMode: mode)
         v.installPreview(selection: selection, annotated: annotated)
         return v
     }
@@ -157,6 +156,7 @@ private final class OverlayView: NSView, NSTextFieldDelegate {
     private let cgImage: CGImage
     private let background: NSImage
     private let autoAction: ShotAction?
+    private let captureMode: CaptureMode
     var onFinish: ((ShotAction, Data?) -> Void)?
 
     private var selection: CGRect?
@@ -179,10 +179,11 @@ private final class OverlayView: NSView, NSTextFieldDelegate {
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    init(frame: NSRect, image: CGImage, autoAction: ShotAction?) {
+    init(frame: NSRect, image: CGImage, autoAction: ShotAction?, captureMode: CaptureMode = .standard) {
         cgImage = image
         background = NSImage(cgImage: image, size: frame.size)
         self.autoAction = autoAction
+        self.captureMode = captureMode
         super.init(frame: frame)
         let cancel = NSButton(title: "✕  " + L("Cancelar") + "  (Esc)", target: self, action: #selector(doCancel))
         cancel.bezelStyle = .rounded
@@ -207,6 +208,9 @@ private final class OverlayView: NSView, NSTextFieldDelegate {
         NSColor.black.withAlphaComponent(0.45).setFill()
         dim.fill()
 
+        if captureMode == .anonymous {
+            drawText(L("Print anônimo · somente copiar · sem Biblioteca ou sincronização"), at: CGPoint(x: bounds.midX, y: 100), centered: true)
+        }
         guard let s = selection else {
             let timer = idleCountdown.map { L(" · fecha sozinho em %@s", String($0)) } ?? ""
             drawText(L("Arraste para selecionar · botão direito refaz · Esc cancela") + timer, at: CGPoint(x: bounds.midX, y: 64), centered: true)
@@ -549,11 +553,13 @@ private final class OverlayView: NSView, NSTextFieldDelegate {
         views.append(separator())
         views.append(button("arrow.uturn.backward", L("Desfazer (⌘Z)"), #selector(undo)))
         views.append(separator())
-        views.append(button("magnifyingglass", L("Buscar com Google Lens"), #selector(doLens)))
-        views.append(button("sparkles", L("Descrever com IA"), #selector(doDescribe)))
-        views.append(button("text.viewfinder", L("Extrair texto (OCR)"), #selector(doOCR)))
-        views.append(button("link", L("Compartilhar por link público"), #selector(doShare)))
-        views.append(button("square.and.arrow.down", L("Salvar (⌘S)"), #selector(doSave)))
+        if captureMode.recordsHistory {
+            views.append(button("magnifyingglass", L("Buscar com Google Lens"), #selector(doLens)))
+            views.append(button("sparkles", L("Descrever com IA"), #selector(doDescribe)))
+            views.append(button("text.viewfinder", L("Extrair texto (OCR)"), #selector(doOCR)))
+            views.append(button("link", L("Compartilhar por link público"), #selector(doShare)))
+            views.append(button("square.and.arrow.down", L("Salvar (⌘S)"), #selector(doSave)))
+        }
         views.append(button("doc.on.doc", L("Copiar (⌘C / Enter)"), #selector(doCopy)))
         views.append(button("rectangle.dashed", L("Refazer seleção (botão direito)"), #selector(doReselect)))
         views.append(button("xmark", L("Cancelar captura (Esc)"), #selector(doCancel)))
@@ -650,9 +656,10 @@ private final class OverlayView: NSView, NSTextFieldDelegate {
     // MARK: Output
 
     private func finish(_ action: ShotAction) {
+        guard captureMode.allows(action) else { return }
         Trace.log("finish(\(action)) sel=\(selection.map { "\(Int($0.width))x\(Int($0.height))" } ?? "nil") annotations=\(annotations.count)")
         commitText()
-        onFinish?(action, renderSelection(annotated: action != .ocr && action != .describe && action != .lens))
+        onFinish?(action, renderSelection(annotated: action != .ocr && action != .describe && action != .lens && action != .qr))
     }
 
     private func renderSelection(annotated: Bool) -> Data? {

@@ -137,6 +137,11 @@ function new_id(): string {
 }
 function read_meta(string $id): ?array { return row('SELECT * FROM links WHERE id = ?', [$id]); }
 function write_meta(string $id, array $m): void { run('UPDATE links SET views = ? WHERE id = ?', [(int) ($m['views'] ?? 0), $id]); }
+/** Uma única requisição pode consumir o link, mesmo entre processos PHP concorrentes. */
+function claim_once(string $id): bool {
+    run('UPDATE links SET views = 1 WHERE id = ? AND once = 1 AND views = 0 AND (expires_at IS NULL OR expires_at > ?)', [$id, time()]);
+    return db()->changes() === 1;
+}
 function is_expired(array $m): bool { return !empty($m['expires_at']) && time() >= (int) $m['expires_at']; }
 function delete_share(string $id): void {
     run('DELETE FROM links WHERE id = ?', [$id]);

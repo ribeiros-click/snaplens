@@ -1,27 +1,59 @@
 import Foundation
-import Darwin
 
-/// Vigia da thread principal: se ela ficar mais de `limit` segundos sem processar eventos,
-/// registra no trace e encerra o app com abort(), o que gera um relatório em
-/// ~/Library/Logs/DiagnosticReports com a pilha de todas as threads (onde travou).
+/// Mantém no máximo uma sondagem pendente e emite um diagnóstico por atraso.
+/// O lock protege o estado compartilhado entre a thread principal e a vigia.
+final class WatchdogHeartbeat: @unchecked Sendable {
+    enum Action: Equatable {
+        case ping, waiting, stalled(TimeInterval)
+    }
+
+    private let lock = NSLock()
+    private var pendingSince: TimeInterval?
+    private var reported = false
+
+    func poll(at now: TimeInterval, limit: TimeInterval) -> Action {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let sent = pendingSince else {
+            pendingSince = now
+            return .ping
+        }
+        let elapsed = now - sent
+        guard elapsed > limit, !reported else { return .waiting }
+        reported = true
+        return .stalled(elapsed)
+    }
+
+    @discardableResult
+    func acknowledge() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        let recovered = reported
+        pendingSince = nil
+        reported = false
+        return recovered
+    }
+}
+
+/// Vigia apenas de diagnóstico: suspensão do Mac e pausas temporárias não podem
+/// encerrar o aplicativo. Usa relógio monotônico para ignorar ajustes de data/hora.
 enum HangWatchdog {
-    nonisolated(unsafe) private static var lastPong = Date()
-    private static let limit: TimeInterval = 20
-
     static func start() {
+        let heartbeat = WatchdogHeartbeat()
         let t = Thread {
             while true {
-                DispatchQueue.main.async { lastPong = Date() }
-                Thread.sleep(forTimeInterval: 2)
-                let stalled = Date().timeIntervalSince(lastPong)
-                if stalled > limit {
-                    let msg = "HANG: thread principal sem responder há \(Int(stalled))s — encerrando para gerar relatório de diagnóstico\n"
-                    // Escrita síncrona: o Trace normal usa uma fila que pode não esvaziar antes do abort.
-                    if let h = try? FileHandle(forWritingTo: Trace.fileURL) {
-                        h.seekToEndOfFile(); h.write(Data(msg.utf8)); try? h.close()
+                let now = Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000
+                switch heartbeat.poll(at: now, limit: 20) {
+                case .ping:
+                    DispatchQueue.main.async {
+                        if heartbeat.acknowledge() { Trace.log("HANG: thread principal voltou a responder") }
                     }
-                    abort()
+                case .stalled(let elapsed):
+                    Trace.log("HANG: thread principal sem responder há \(Int(elapsed))s — aguardando recuperação sem encerrar o app")
+                case .waiting:
+                    break
                 }
+                Thread.sleep(forTimeInterval: 2)
             }
         }
         t.name = "snaplens.hang-watchdog"

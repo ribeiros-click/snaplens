@@ -292,3 +292,56 @@
 "Sincronizar agora" = "Sync now";
 "Ligue em cada computador (Mac ou Windows) conectado à mesma conta do Google Drive. As capturas dos últimos dias aparecem na Biblioteca de todos. Os arquivos ficam na pasta “SnapLens Sync” do Drive; apagar num computador não apaga nos outros." = "Turn it on in each computer (Mac or Windows) connected to the same Google Drive account. Captures from the last days show up in every Library. Files live in the “SnapLens Sync” folder in Drive; deleting on one computer doesn't delete on the others.";
 "Conecte o Google Drive acima para sincronizar a Biblioteca entre computadores." = "Connect Google Drive above to sync the Library between computers.";
+
+/* Captura anônima e persistência */
+"Print anônimo" = "Anonymous screenshot";
+"Print anônimo · somente copiar · sem Biblioteca ou sincronização" = "Anonymous screenshot · copy only · no Library or sync";
+"Print anônimo copiado · não salvo na Biblioteca" = "Anonymous screenshot copied · not saved to the Library";
+"Não foi possível salvar a Biblioteca: %@" = "Could not save the Library: %@";
+"Não foi possível copiar a imagem" = "Could not copy the image";
+
+"Reconectar…" = "Reconnect…";
+
+/* 1.13: menu rápido e QR Code */
+"%@ códigos encontrados" = "%@ codes found";
+"Aberta" = "Open";
+"Abrir %@" = "Open %@";
+"Anel" = "Ring";
+"Anônimo" = "Anonymous";
+"Assunto" = "Subject";
+"Chave Pix" = "Pix key";
+"Cidade" = "City";
+"Contato" = "Contact";
+"Copiar texto" = "Copy text";
+"Descrever" = "Describe";
+"E-mail" = "Email";
+"Escolha" = "Choose";
+"Estilo" = "Style";
+"Google Lens" = "Google Lens";
+"Grade" = "Grid";
+"Gravar" = "Record";
+"Leitura de QR Code" = "QR code reader";
+"Ler QR Code de uma seleção" = "Read a QR code in a region";
+"Link" = "Link";
+"Mensagem" = "Message";
+"Menu rápido" = "Quick menu";
+"Menu rápido (escolher a opção)" = "Quick menu (choose the option)";
+"Nenhum QR Code encontrado na seleção" = "No QR code found in the region";
+"O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha." = "The quick menu shortcut opens every option where the pointer is. Pick one with a click or keys 1–9; Esc closes it.";
+"Para" = "To";
+"Parar" = "Stop";
+"Pix (copia e cola)" = "Pix (copy and paste)";
+"Pizza" = "Pie";
+"QR Code" = "QR code";
+"Recebedor" = "Recipient";
+"Rede" = "Network";
+"Rede Wi-Fi" = "Wi-Fi network";
+"SMS" = "SMS";
+"Segurança" = "Security";
+"Seleção" = "Region";
+"Senha" = "Password";
+"Site" = "Website";
+"Tela inteira" = "Full screen";
+"Telefone" = "Phone";
+"Testar" = "Try it";
+"Valor" = "Amount";

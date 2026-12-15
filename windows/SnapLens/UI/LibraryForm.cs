@@ -184,9 +184,9 @@ public sealed class LibraryForm : Form
                 MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
         switch (tab)
         {
-            case Tab.images: store.Clear(k => k.IsImage()); break;
-            case Tab.videos: store.Clear(k => k == ItemKind.video); break;
-            default: store.Clear(k => k.IsText()); break;
+            case Tab.images: store.Try(() => store.Clear(k => k.IsImage())); break;
+            case Tab.videos: store.Try(() => store.Clear(k => k == ItemKind.video)); break;
+            default: store.Try(() => store.Clear(k => k.IsText())); break;
         }
     }
 
@@ -252,7 +252,7 @@ public sealed class LibraryForm : Form
         actions.Add((Icons.Text, L("Extrair texto (OCR)"), () => _ = app.RunOCR(item)));
         actions.Add((Icons.Export, L("Exportar…"), () => Exporter.Export(item, store)));
         actions.Add((Icons.Folder, L("Mostrar no Explorer"), () => { if (path != null) TrayApp.RevealInExplorer(path); }));
-        actions.Add((Icons.Delete, L("Apagar"), () => store.Remove(item)));
+        actions.Add((Icons.Delete, L("Apagar"), () => store.Try(() => store.Remove(item))));
 
         card.Controls.Add(thumb);
         if (shared) card.Controls.Add(ShareRow(item));
@@ -316,7 +316,7 @@ public sealed class LibraryForm : Form
             (Icons.Play, L("Reproduzir"), () => { if (path != null) TrayApp.Open(path); }),
             (Icons.Export, L("Exportar…"), () => Exporter.Export(item, store)),
             (Icons.Folder, L("Mostrar no Explorer"), () => { if (path != null) TrayApp.RevealInExplorer(path); }),
-            (Icons.Delete, L("Apagar"), () => store.Remove(item))));
+            (Icons.Delete, L("Apagar"), () => store.Try(() => store.Remove(item)))));
         thumb.BringToFront();
         return card;
     }
@@ -335,7 +335,7 @@ public sealed class LibraryForm : Form
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 90, WrapContents = false };
         buttons.Controls.Add(Ui.Glyph(Icons.Copy, L("Copiar"), () => { app.CopyText(item.Text ?? ""); Toast.Show(L("Texto copiado")); }, tips));
         buttons.Controls.Add(Ui.Glyph(Icons.Export, L("Exportar como .txt"), () => Exporter.Export(item, store), tips));
-        buttons.Controls.Add(Ui.Glyph(Icons.Delete, L("Apagar"), () => store.Remove(item), tips));
+        buttons.Controls.Add(Ui.Glyph(Icons.Delete, L("Apagar"), () => store.Try(() => store.Remove(item)), tips));
         var meta = new Label { Text = $"{label} · {Format.DateTimeShort(item.Date)}", Dock = DockStyle.Bottom, Height = 18, Font = Ui.Small, ForeColor = Ui.Secondary };
         var text = new Label { Text = (item.Text ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"), Dock = DockStyle.Fill, AutoEllipsis = true, Font = Ui.Body, Cursor = Cursors.Hand };
         bool expanded = false;

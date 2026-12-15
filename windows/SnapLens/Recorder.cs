@@ -106,8 +106,8 @@ public sealed class ScreenRecorder
         else
         {
             var seconds = ((stoppedAt ?? DateTime.Now) - (StartDate ?? DateTime.Now)).TotalSeconds;
-            Store.Shared.AddVideo(fileName, seconds, sourceLabel);
-            Toast.Show(L("Gravação salva na biblioteca (%@)", Format.Duration(seconds)), Icons.Video);
+            if (Store.Shared.Try(() => Store.Shared.AddVideo(fileName, seconds, sourceLabel)))
+                Toast.Show(L("Gravação salva na biblioteca (%@)", Format.Duration(seconds)), Icons.Video);
         }
         StateChanged?.Invoke();
     }

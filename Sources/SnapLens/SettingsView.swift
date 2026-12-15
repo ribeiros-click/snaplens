@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var loginStatus = LoginItem.status
     @State private var loginError: String?
     @AppStorage("updates.check") private var checkUpdates = true
+    @AppStorage(QuickMenuStyle.defaultsKey) private var quickStyle: QuickMenuStyle = .default
 
     enum Tab: String { case general, shortcuts, recording, share, ai }
     @AppStorage("settings.tab") private var tab: Tab = .general
@@ -86,7 +87,20 @@ struct SettingsView: View {
         }
     }
 
-    private var shortcutSection: some View {
+    @ViewBuilder private var shortcutSection: some View {
+        Section(L("Menu rápido")) {
+            Picker(L("Estilo"), selection: $quickStyle) {
+                ForEach(QuickMenuStyle.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            HStack {
+                Text(L("O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button(L("Testar")) { (NSApp.delegate as? AppDelegate)?.showQuickMenu() }
+                    .controlSize(.small)
+            }
+        }
         Section(L("Atalhos globais")) {
             ForEach(ShortcutAction.allCases) { ShortcutRow(action: $0) }
             Text(L("Clique no atalho e pressione a nova combinação (precisa incluir ⌘, ⌃ ou ⌥)."))
@@ -268,7 +282,7 @@ private struct SyncSection: View {
                     .onSubmit { LibrarySync.deviceName = name }
                     .onChange(of: name) { _, v in LibrarySync.deviceName = v }
                 HStack {
-                    Button(L("Sincronizar agora")) { sync.run() }.disabled(sync.running)
+                    Button(L("Sincronizar agora")) { sync.run(manual: true) }.disabled(sync.running)
                     if sync.running { ProgressView().controlSize(.small) }
                     Spacer()
                     Text(sync.status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -346,6 +360,7 @@ private struct OneDriveFolderPicker: View {
 private struct CloudDriveRow: View {
     let drive: CloudDrive
     @State private var connected = false
+    @State private var needsReconnect = false
     @State private var account = ""
     @State private var busy = false
     @State private var errorText: String?
@@ -356,10 +371,13 @@ private struct CloudDriveRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Image(systemName: connected ? "checkmark.icloud.fill" : "icloud").foregroundStyle(connected ? .green : .secondary)
+                Image(systemName: needsReconnect ? "exclamationmark.icloud" : (connected ? "checkmark.icloud.fill" : "icloud")).foregroundStyle(needsReconnect ? .orange : (connected ? .green : .secondary))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(drive.name)
-                    if connected {
+                    if needsReconnect {
+                        Text(drive.reconnectMessage).font(.caption).foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if connected {
                         Text(account.isEmpty ? L("Conectado") : L("Conectado como %@", account))
                             .font(.caption).foregroundStyle(.secondary)
                     } else if !drive.isConfigured {
@@ -369,8 +387,11 @@ private struct CloudDriveRow: View {
                 }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
+                if needsReconnect {
+                    Button(L("Reconectar…")) { connect() }.disabled(busy || !drive.isConfigured)
+                }
                 if connected {
-                    Button(L("Desconectar")) { drive.disconnect(); refresh() }
+                    Button(L("Desconectar")) { drive.disconnect(); refresh() }.disabled(busy)
                 } else {
                     Button(L("Conectar…")) { connect() }.disabled(busy || !drive.isConfigured)
                 }
@@ -387,7 +408,7 @@ private struct CloudDriveRow: View {
                     Button(L("Escolher…")) { chooseFolder() }.controlSize(.small)
                         .disabled(busy || !drive.canPickFolder)
                 }
-                if !drive.canPickFolder {
+                if !needsReconnect && !drive.canPickFolder {
                     Text(L("Para escolher outra pasta, falta a chave de API do Google: cadastre o secret GOOGLE_API_KEY e gere um build novo, ou cole a chave em “Credenciais OAuth (avançado)”."))
                         .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
@@ -407,6 +428,7 @@ private struct CloudDriveRow: View {
 
     private func refresh() {
         connected = drive.isConnected
+        needsReconnect = drive.needsReconnect
         account = drive.accountName
         folder = drive.folderDisplay
         customFolder = drive.folder != nil

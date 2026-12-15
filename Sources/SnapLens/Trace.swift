@@ -21,9 +21,10 @@ enum Trace {
         let msg = message()
         let thread = Thread.isMainThread ? "main" : "bg"
         let src = (file as NSString).lastPathComponent.replacingOccurrences(of: ".swift", with: "")
-        let text = "\(formatter.string(from: Date())) [\(thread)] \(src):\(line) \(msg)\n"
+        let timestamp = Date()
         logger.info("\(src):\(line) \(msg, privacy: .public)")
         queue.async {
+            let text = "\(formatter.string(from: timestamp)) [\(thread)] \(src):\(line) \(msg)\n"
             rotateIfNeeded()
             if let h = try? FileHandle(forWritingTo: fileURL) {
                 h.seekToEndOfFile(); h.write(Data(text.utf8)); try? h.close()
@@ -32,6 +33,8 @@ enum Trace {
             }
         }
     }
+
+    static func flush() { queue.sync {} }
 
     /// Últimas `lines` linhas do log (para "Copiar diagnóstico").
     static func tail(_ lines: Int = 200) -> String {

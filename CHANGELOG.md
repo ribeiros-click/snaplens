@@ -3,6 +3,19 @@
 Cada PR que muda algo visível adiciona uma linha na seção da versão atual (a do arquivo `VERSION`).
 O texto da seção vira as notas da release no GitHub, publicada a cada merge no `main`.
 
+## 1.13
+- **Novo:** menu rápido. Um atalho (⌃⌥M no Mac; Ctrl+Alt+M no Windows) abre, onde está o mouse, todas as opções com ícone e nome: seleção, print anônimo, tela inteira, copiar texto, descrever, Google Lens, QR Code, gravar e Biblioteca. Escolha com um clique ou com as teclas 1–9; Esc fecha. Três estilos em Ajustes → Atalhos: grade (padrão), anel e pizza.
+- **Novo:** leitura de QR Code (⌃⌥Q no Mac; Ctrl+Alt+Shift+Q no Windows, ou pelo menu rápido): selecione o código e o SnapLens mostra e copia o conteúdo, reconhecendo links, redes Wi-Fi (com a senha), Pix copia e cola, e-mail, telefone e contatos. A leitura é feita no próprio computador, e links só abrem se você clicar em “Abrir”.
+- **Correção:** conexão expirada com o Google Drive mostra “Reconectar…” em Ajustes e pausa novas tentativas até um novo login, preservando a pasta e as preferências de backup e sincronização.
+- **Correção:** falhas temporárias de backup e sincronização respeitam um intervalo progressivo entre tentativas; a reconexão retoma os envios pendentes.
+- **Diagnóstico:** log identifica versão e build, suspensão e retomada do Mac e recuperação da interface; o painel Sobre mostra a versão instalada.
+- **Correção:** o monitor de diagnóstico não encerra mais o aplicativo ao detectar uma pausa prolongada, evitando fechamentos inesperados após suspensão ou atrasos na interface do macOS.
+- **Novo:** Print anônimo no menu e por atalho (⌃⌥⇧P no Mac; Ctrl+Alt+Shift+P no Windows): selecione, anote e copie sem salvar na Biblioteca, fazer backup ou sincronizar. A cópia recebe marcadores de privacidade na área de transferência.
+- **Correção:** links de visualização única são consumidos de forma atômica, sem cache; a primeira entrega remove o arquivo do servidor. Consultas HEAD não consomem o link, e a imagem é omitida dos metadados de prévia social.
+- **Correção:** itens recebidos por sincronização e apagados localmente não reaparecem, inclusive após reiniciar o app.
+- **Correção:** falhas ao salvar arquivos ou o índice da Biblioteca são informadas e não publicam itens incompletos nem notificam backup/sincronização de uma inserção que falhou.
+- **Correção:** compartilhar preserva os metadados atualizados de backup e sincronização, e não restaura itens apagados durante o envio.
+
 ## 1.12.2
 - **Correção:** as abas dos Ajustes ficavam por cima dos botões da janela no macOS 26; agora ficam no topo do conteúdo, iguais em qualquer versão do macOS.
 

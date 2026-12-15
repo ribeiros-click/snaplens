@@ -142,6 +142,8 @@ add("s4_win", "Compartilhar", "Share", "Compartir", "Condividi", "分享")
 add("s4_t", "Compartilhar", "Share", "Compartir", "Condividi", "分享")
 add("s4_p", "Validade e destino escolhidos na hora, sem passar pelos Ajustes.", "Expiry and destination chosen on the spot, no trip to Settings.", "Caducidad y destino elegidos al momento, sin pasar por Ajustes.", "Scadenza e destinazione scelte sul momento, senza passare dalle Impostazioni.", "当场选择有效期和保存位置，无需打开设置。")
 add("s4_li", "Ver uma vez, 1 dia, 5 dias, X dias ou nunca|“Salvar em”: servidor SnapLens ou Google Drive|Link copiado automaticamente|Revogue a qualquer momento pela Biblioteca", "View once, 1 day, 5 days, X days or never|“Save to”: SnapLens server or Google Drive|Link copied automatically|Revoke anytime from the Library", "Ver una vez, 1 día, 5 días, X días o nunca|“Guardar en”: servidor SnapLens o Google Drive|Enlace copiado automáticamente|Revócalo cuando quieras desde la Biblioteca", "Una volta, 1 giorno, 5 giorni, X giorni o mai|“Salva in”: server SnapLens o Google Drive|Link copiato automaticamente|Revocalo quando vuoi dalla Libreria", "阅后即焚、1 天、5 天、X 天或永不过期|“保存到”：SnapLens 服务器或 Google Drive|自动复制链接|随时在资料库中撤销")
+add("k10", "Menu rápido com todas as opções", "Quick menu with every option", "Menú rápido con todas las opciones", "Menu rapido con tutte le opzioni", "包含所有选项的快捷菜单")
+add("k11", "Ler QR Code de uma seleção", "Read a QR code in a region", "Leer código QR de una selección", "Leggi codice QR da una selezione", "读取所选区域的二维码")
 add("k9", "Buscar seleção com Google Lens", "Search region with Google Lens", "Buscar selección con Google Lens", "Cerca selezione con Google Lens", "用 Google 智能镜头搜索区域")
 add("tl5_t", "Ou use o seu Drive", "Or use your own drive", "O usa tu propio Drive", "Oppure usa il tuo Drive", "或使用你自己的云盘")
 add("tl5", "Conecte o Google Drive em Ajustes e escolha “Salvar em” na hora de compartilhar: a imagem vai para a pasta que você escolheu, com link público de leitura. Revogar na Biblioteca apaga o arquivo.", "Connect Google Drive in Settings and pick “Save to” when sharing: the image goes to the folder you chose, with a public view-only link. Revoking from the Library deletes the file.", "Conecta Google Drive en Ajustes y elige “Guardar en” al compartir: la imagen va a la carpeta que elegiste, con un enlace público de solo lectura. Revocar desde la Biblioteca borra el archivo.", "Collega Google Drive in Impostazioni e scegli “Salva in” quando condividi: l'immagine va nella cartella che hai scelto, con un link pubblico di sola lettura. Revocarlo dalla Libreria elimina il file.", "在设置中连接 Google Drive，分享时选择“保存到”：图片存入你选择的文件夹，并获得公开只读链接。在资料库中撤销会删除该文件。")
@@ -290,11 +292,13 @@ def page(lang):
   <section id="atalhos" class="wrap">
     <div class="sec-head"><h2>{t["keys_h"]}</h2><p>{t["keys_p"]}</p></div>
     <div class="keys">
+      <div class="key"><span>{t["k10"]}</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>M</kbd></span></div>
       <div class="key"><span>{t["k1"]}</span><span class="ks"><kbd>⌥</kbd><kbd>⌘</kbd><kbd>P</kbd></span></div>
       <div class="key"><span>{t["k2"]}</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>F</kbd></span></div>
       <div class="key"><span>{t["k3"]}</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd></span></div>
       <div class="key"><span>{t["k4"]}</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>D</kbd></span></div>
       <div class="key"><span>{t["k9"]}</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>L</kbd></span></div>
+      <div class="key"><span>{t["k11"]}</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>Q</kbd></span></div>
       <div class="key"><span>{t["k5"]}</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>R</kbd></span></div>
       <div class="key"><span>{t["k6"]}</span><span class="ks"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>H</kbd></span></div>
       <div class="key"><span>{t["k7"]}</span><span class="ks"><kbd>⏎</kbd><kbd>⌘S</kbd><kbd>⌘Z</kbd></span></div>

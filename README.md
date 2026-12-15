@@ -30,6 +30,7 @@
 
 ## Why SnapLens?
 
+- **Anonymous screenshot** — select, annotate and copy without saving to the Library, backup or sync. Use the menu or ⌃⌥⇧P on Mac / Ctrl+Alt+Shift+P on Windows. The overlay only offers copying, and the clipboard is marked private.
 - **Instant capture** — region or full screen, from the menu bar or a global shortcut. The screen freezes; you select, resize with handles, nudge with arrow keys.
 - **Full annotation toolkit** — rectangle, ellipse, line, arrow, pen and text, seven colors, undo. All without leaving the capture.
 - **100% on-device OCR** — extract text from any region with Apple's Vision framework. Nothing leaves your Mac. Results open in an editable window with offline translation to nine languages.
@@ -71,6 +72,7 @@ A 79-second walkthrough with English narration and subtitles in the five languag
 | Action | Shortcut |
 |---|---|
 | Capture region | ⌥⌘P |
+| Anonymous screenshot | ⌃⌥⇧P |
 | Capture full screen | ⌃⌥F |
 | OCR a region | ⌃⌥T |
 | Describe with AI | ⌃⌥D |
@@ -91,6 +93,7 @@ SnapLens also runs on **Windows 10 (2004+) and 11, x64** — same features, same
 | Action | Windows shortcut |
 |---|---|
 | Capture region | Ctrl+Alt+P |
+| Anonymous screenshot | Ctrl+Alt+Shift+P |
 | Capture full screen | Ctrl+Alt+F |
 | OCR a region | Ctrl+Alt+T |
 | Describe with AI | Ctrl+Alt+D |
@@ -137,7 +140,9 @@ SnapLens.exe --ocr image.png      # OCR test (writes image.png.txt)
 
 Pushing a `v*` tag runs `.github/workflows/windows.yml`, which builds on GitHub Actions and attaches the installer and zip to the release.
 
-Diagnostics: the app writes a trace to `~/Library/Logs/SnapLens/snaplens.log` (menu → Diagnóstico).
+Tests: `swift test` (requires XCTest/full Xcode), or `bash Tools/test_core.sh` for storage/privacy and `bash Tools/test_recovery.sh` for watchdog, OAuth expiry and retry regressions with Command Line Tools only. Windows: `dotnet test windows/SnapLens.Tests`. The isolated PHP/SQLite HTTP tests run with `python3 server/tests/test_server.py` (`PHP_BIN` can select a PHP binary); they include simultaneous requests to view-once links.
+
+Diagnostics: the app writes a trace to `~/Library/Logs/SnapLens/snaplens.log` (menu → Diagnóstico), including version/build, sleep/wake events and interface recovery. An expired Drive connection shows **Reconnect…** in Settings → Share; reconnecting preserves the chosen folder and resumes pending backup/sync. Temporary failures use a retry cooldown from 1 to 15 minutes; scheduled checks and new captures retry after that cooldown.
 
 ### OneDrive / Google Drive credentials
 

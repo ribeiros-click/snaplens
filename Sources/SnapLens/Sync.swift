@@ -62,8 +62,9 @@ final class LibrarySync: ObservableObject {
     @Published private(set) var status = ""
     @Published private(set) var running = false
     private var rerun = false
+    private var retry = CloudRetry()
     private var timer: Timer?
-    nonisolated private static let ud = UserDefaults.standard
+    nonisolated private static var ud: UserDefaults { UserDefaults.standard }
 
     // MARK: Preferências
 
@@ -101,6 +102,14 @@ final class LibrarySync: ObservableObject {
         NotificationCenter.default.addObserver(forName: Store.inserted, object: Store.shared, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.run() }
         }
+        NotificationCenter.default.addObserver(forName: CloudDrive.didConnect, object: nil, queue: .main) { [weak self] note in
+            guard let drive = note.object as? CloudDrive else { return }
+            MainActor.assumeIsolated {
+                guard let self, drive == .gdrive else { return }
+                self.retry.reset()
+                self.run()
+            }
+        }
         // Traz o que os outros computadores enviaram a cada 5 minutos.
         timer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.run() }
@@ -111,8 +120,14 @@ final class LibrarySync: ObservableObject {
         }
     }
 
-    func run() {
+    func run(manual: Bool = false) {
         guard Self.isAvailable else { status = ""; return }
+        guard !CloudDrive.gdrive.needsReconnect else {
+            status = L("Sincronização pausada: %@", CloudDrive.gdrive.reconnectMessage)
+            return
+        }
+        if manual { retry.reset() }
+        guard retry.allows(at: CloudRetry.now) else { return }
         if running { rerun = true; return }
         running = true
         Task { @MainActor in
@@ -120,7 +135,7 @@ final class LibrarySync: ObservableObject {
             repeat {
                 rerun = false
                 await cycle()
-            } while rerun && Self.isAvailable
+            } while rerun && Self.isAvailable && !CloudDrive.gdrive.needsReconnect && retry.allows(at: CloudRetry.now)
         }
     }
 
@@ -137,7 +152,7 @@ final class LibrarySync: ObservableObject {
                                                           props: SyncPlan.props(for: item, deviceID: device, deviceName: Self.deviceName))
                 guard var current = Store.shared.items.first(where: { $0.id == item.id }) else { continue }
                 current.syncId = id
-                Store.shared.update(current)
+                try Store.shared.update(current)
             }
             // 2. Traz o que veio dos outros.
             let remote = try await CloudClient.syncList(after: cutoff)
@@ -154,21 +169,23 @@ final class LibrarySync: ObservableObject {
                 let data = try await CloudClient.download(.gdrive, id: item.syncId ?? "")
                 if item.kind.isText {
                     item.text = String(data: data, encoding: .utf8) ?? ""
-                    Store.shared.importSynced(item, data: nil)
+                    try Store.shared.importSynced(item, data: nil)
                 } else {
-                    Store.shared.importSynced(item, data: data)
+                    try Store.shared.importSynced(item, data: data)
                 }
             }
             // 3. Apaga da pasta de sincronização o que este computador enviou e já saiu da janela.
             for old in try await CloudClient.syncList(before: cutoff, device: device) {
                 try? await CloudClient.delete(.gdrive, id: old.id)
             }
-            Store.shared.pruneDismissed(before: Date().addingTimeInterval(-90 * 86400))
+            try Store.shared.pruneDismissed(before: Date().addingTimeInterval(-90 * 86400))
             let f = DateFormatter()
             f.locale = L10n.locale
             f.timeStyle = .short
+            retry.reset()
             status = L("Sincronizado às %@", f.string(from: Date()))
         } catch {
+            retry.failed(at: CloudRetry.now)
             Trace.log("sync ERRO: \(error.localizedDescription)")
             status = L("Sincronização pausada: %@", error.localizedDescription)
         }

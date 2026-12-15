@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var shareOptionsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Trace.log("=== SnapLens iniciado · macOS \(ProcessInfo.processInfo.operatingSystemVersionString) · telas=\(NSScreen.screens.count)")
+        Trace.log("=== SnapLens \(UpdateChecker.currentVersion) build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?") iniciado · macOS \(ProcessInfo.processInfo.operatingSystemVersionString) · telas=\(NSScreen.screens.count)")
         for n in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
             NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { Trace.log("app \(n == NSApplication.didBecomeActiveNotification ? "ATIVO" : "inativo") · overlayVisível=\(OverlayWindow.anyVisible)") }
@@ -24,6 +24,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.applicationIconImage = NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
         Keychain.set("", account: "share.key") // limpa chave de API legada; compartilhar não exige mais conta
         HangWatchdog.start()
+        for event in [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: event, object: nil, queue: .main) { _ in
+                Trace.log(event == NSWorkspace.willSleepNotification ? "sistema: entrando em suspensão" : "sistema: retomado após suspensão")
+                if event == NSWorkspace.didWakeNotification {
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 5_000_000_000)
+                        DriveBackup.shared.run()
+                        LibrarySync.shared.run()
+                    }
+                }
+            }
+        }
         LoginItem.enableOnFirstRun()
         setupMenu()
         setupHotKeys()
@@ -50,6 +62,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if wasOpen { self.showSettings() }
             }
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        Trace.log("app: encerramento solicitado ao macOS")
+        Trace.flush()
     }
 
     // MARK: Gravação
@@ -112,6 +129,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func selector(for action: ShortcutAction) -> Selector {
         switch action {
+        case .menu: return #selector(showQuickMenu)
+        case .qr: return #selector(qrRegion)
+        case .anonymous: return #selector(captureAnonymous)
         case .region: return #selector(captureRegion)
         case .full: return #selector(captureFull)
         case .ocr: return #selector(ocrRegion)
@@ -137,7 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         checkUpdates.target = self
         menu.addItem(checkUpdates)
         menu.addItem(.separator())
-        for action in ShortcutAction.allCases {
+        for action in ShortcutAction.allCases where action != .menu {
             let sc = action.shortcut
             let simple = sc.key.count == 1
             let title = action == .record && Recorder.shared.isRecording ? L("Parar gravação") : action.title
@@ -181,6 +201,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let ok = HotKeys.register(id: UInt32(i + 1), keyCode: sc.keyCode, modifiers: sc.modifiers) { [weak self] in
                 guard let self else { return }
                 switch action {
+                case .menu: self.showQuickMenu()
+                case .qr: self.qrRegion()
+                case .anonymous: self.captureAnonymous()
                 case .region: self.captureRegion()
                 case .full: self.captureFull()
                 case .ocr: self.ocrRegion()
@@ -212,8 +235,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "SnapLens",
-            .applicationVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
-            .version: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "",
+            .applicationVersion: UpdateChecker.currentVersion,
+            .version: "",
             .credits: credits,
         ])
     }
@@ -229,15 +252,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func cancelCapture() { overlay?.dismiss(); overlay = nil; OverlayWindow.closeAll() }
 
+    @objc func captureAnonymous() { Task { await startCapture(region: true, auto: nil, mode: .anonymous) } }
     @objc func captureRegion() { Task { await startCapture(region: true, auto: nil) } }
     @objc func captureFull() { Task { await startCapture(region: false, auto: nil) } }
     @objc func describeRegion() { Task { await startCapture(region: true, auto: .describe) } }
     @objc func ocrRegion() { Task { await startCapture(region: true, auto: .ocr) } }
     @objc func lensRegion() { Task { await startCapture(region: true, auto: .lens) } }
+    @objc func qrRegion() { Task { await startCapture(region: true, auto: .qr) } }
+
+    /// Menu flutuante no ponto do mouse (estilo em Ajustes → Atalhos). Pressionar o atalho de novo fecha.
+    @objc func showQuickMenu() {
+        if (overlay?.isActive ?? false) || OverlayWindow.anyVisible { cancelCapture(); return }
+        QuickMenu.toggle(recording: Recorder.shared.isRecording) { [weak self] action in
+            self?.perform(action)
+        }
+    }
+
+    func perform(_ action: ShortcutAction) {
+        switch action {
+        case .menu: showQuickMenu()
+        case .region: captureRegion()
+        case .anonymous: captureAnonymous()
+        case .full: captureFull()
+        case .ocr: ocrRegion()
+        case .describe: describeRegion()
+        case .lens: lensRegion()
+        case .qr: qrRegion()
+        case .record: toggleRecording()
+        case .history: showHistory()
+        }
+    }
 
     private var isStartingCapture = false
 
-    private func startCapture(region: Bool, auto: ShotAction?) async {
+    private func startCapture(region: Bool, auto: ShotAction?, mode: CaptureMode = .standard) async {
         // Atalho pressionado de novo com o overlay aberto: cancela em vez de empilhar outro.
         Trace.log("startCapture region=\(region) auto=\(String(describing: auto)) overlayActive=\(overlay?.isActive ?? false) anyVisible=\(OverlayWindow.anyVisible) starting=\(isStartingCapture)")
         if (overlay?.isActive ?? false) || OverlayWindow.anyVisible { Trace.log("startCapture: overlay já aberto → cancelando"); cancelCapture(); return }
@@ -260,18 +308,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if region {
             let o = CaptureOverlay()
             overlay = o
-            o.present(screen: screen, image: image, autoAction: auto) { [weak self] action, data in
+            o.present(screen: screen, image: image, autoAction: auto, mode: mode) { [weak self] action, data in
                 self?.overlay = nil
-                Task { await self?.finish(action, data: data) }
+                Task { await self?.finish(action, data: data, mode: mode) }
             }
         } else if let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) {
-            await finish(.copy, data: data)
+            await finish(.copy, data: data, mode: mode)
         }
     }
 
-    private func finish(_ action: ShotAction, data: Data) async {
+    private func finish(_ action: ShotAction, data: Data, mode: CaptureMode = .standard) async {
+        guard mode.allows(action) else { return }
+        if !mode.recordsHistory {
+            guard copyImage(data: data, privateCopy: true) else { return }
+            Toast.show(L("Print anônimo copiado · não salvo na Biblioteca"), symbol: "eye.slash")
+            return
+        }
         Trace.log("finish action=\(action) bytes=\(data.count)")
-        let item = store.addImage(data: data, kind: .screenshot)
+        guard let item = store.perform({ try store.addImage(data: data, kind: .screenshot) }) else { return }
         switch action {
         case .copy:
             copyImage(data: data)
@@ -284,7 +338,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"
             let url = dir.appendingPathComponent("Screenshot \(f.string(from: Date())).png")
-            try? data.write(to: url)
+            do { try data.write(to: url, options: .atomic) }
+            catch { Toast.show(error.localizedDescription, symbol: "exclamationmark.triangle.fill"); return }
             copyImage(data: data)
             NSSound(named: "Tink")?.play()
             Toast.show(L("Salvo em Imagens/SnapLens e copiado"), symbol: "square.and.arrow.down")
@@ -296,6 +351,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await share(item)
         case .lens:
             await runLens(on: item)
+        case .qr:
+            await runQR(on: item)
         }
     }
 
@@ -349,22 +406,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func upload(_ item: Item, expirySeconds: Int, once: Bool) async {
         guard let url = store.url(for: item), let data = try? Data(contentsOf: url) else { return }
         Toast.show(L("Enviando para %@…", ShareConfig.server.replacingOccurrences(of: "https://", with: "")), symbol: "link")
+        var pending: ShareResult?
         do {
             let r = try await ShareClient.upload(data: data, expirySeconds: expirySeconds, once: once)
-            var it = item
-            it.shareID = r.id
-            it.shareURL = r.url
-            it.shareExpires = r.expires_at.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
-            it.shareToken = r.delete_token
-            it.shareOnce = r.once
-            it.shareDrive = nil
-            store.update(it)
+            pending = r
+            let updated = try store.update(id: item.id) { it in
+                it.shareID = r.id
+                it.shareURL = r.url
+                it.shareExpires = r.expires_at.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
+                it.shareToken = r.delete_token
+                it.shareOnce = r.once
+                it.shareDrive = nil
+            }
+            guard let it = updated else {
+                // O item foi apagado durante o envio: remove também o novo link órfão.
+                try await ShareClient.revoke(id: r.id, token: r.delete_token)
+                return
+            }
+            pending = nil
             copyText(r.url)
             NSSound(named: "Pop")?.play()
             let once = r.once ?? false
             Toast.show(L("Link copiado · %@", expiryText(it.shareExpires)) + (once ? " · " + L("visualização única") : ""), symbol: "link")
             showShareResult(url: r.url, expires: it.shareExpires, token: r.delete_token, once: once)
         } catch {
+            if let pending { try? await ShareClient.revoke(id: pending.id, token: pending.delete_token) }
             Trace.log("share ERRO: \(error.localizedDescription)")
             Toast.show(error.localizedDescription, symbol: "exclamationmark.triangle.fill")
         }
@@ -379,21 +445,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fmt.locale = Locale(identifier: "en_US_POSIX")
         fmt.dateFormat = "yyyy-MM-dd HH.mm.ss"
         let stamp = fmt.string(from: item.date)
+        var pending: CloudUpload?
         do {
             let r = try await CloudClient.upload(drive, data: data, filename: "SnapLens \(stamp).png", expires: expires)
-            var it = item
-            it.shareID = r.id
-            it.shareURL = r.url
-            it.shareExpires = expires
-            it.shareToken = nil
-            it.shareOnce = nil
-            it.shareDrive = drive.rawValue
-            store.update(it)
+            pending = r
+            let updated = try store.update(id: item.id) { it in
+                it.shareID = r.id
+                it.shareURL = r.url
+                it.shareExpires = expires
+                it.shareToken = nil
+                it.shareOnce = nil
+                it.shareDrive = drive.rawValue
+            }
+            guard updated != nil else { try await CloudClient.delete(drive, id: r.id); return }
+            pending = nil
             copyText(r.url)
             NSSound(named: "Pop")?.play()
             Toast.show(L("Link copiado · %@", expiryText(expires)), symbol: "icloud")
             showShareResult(url: r.url, expires: expires, token: "", once: false, drive: drive)
         } catch {
+            if let pending { try? await CloudClient.delete(drive, id: pending.id) }
             Trace.log("share \(drive.rawValue) ERRO: \(error.localizedDescription)")
             Toast.show(error.localizedDescription, symbol: "exclamationmark.triangle.fill")
         }
@@ -426,7 +497,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             guard var it = store.items.first(where: { $0.id == item.id }) else { return }
             it.shareID = nil; it.shareURL = nil; it.shareExpires = nil; it.shareToken = nil; it.shareOnce = nil; it.shareDrive = nil
-            store.update(it)
+            try store.update(it)
             if quiet { Trace.log("share: link vencido apagado (\(item.shareDrive ?? "servidor"))"); return }
             Toast.show(L("Link revogado"), symbol: "link.badge.plus")
         } catch {
@@ -444,10 +515,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         copyText(text)
-        store.addText(text, kind: .ocr)
+        guard store.perform({ try store.addText(text, kind: .ocr) }) != nil else { return }
         NSSound(named: "Pop")?.play()
         Toast.dismiss()
         OCRResultWindow.show(text: text) { [weak self] t in
+            self?.copyText(t)
+            Toast.show(L("Texto copiado"))
+        }
+    }
+
+    func runQR(on item: Item) async {
+        guard let url = store.url(for: item) else { return }
+        let codes = await QRReader.read(url: url)
+        guard !codes.isEmpty else {
+            Toast.show(L("Nenhum QR Code encontrado na seleção"), symbol: "exclamationmark.triangle.fill")
+            return
+        }
+        let text = codes.joined(separator: "\n")
+        copyText(text)
+        _ = store.perform({ try store.addText(text, kind: .ocr) })
+        NSSound(named: "Pop")?.play()
+        Toast.dismiss()
+        Trace.log("qr: \(codes.count) código(s)")
+        QRResultWindow.show(payloads: codes.map(QRPayload.parse)) { [weak self] t in
             self?.copyText(t)
             Toast.show(L("Texto copiado"))
         }
@@ -462,7 +552,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let provider { text = try await AIClient.describe(imageURL: url, provider: provider) }
             else { text = await OCR.nativeDescription(url: url) }
             copyText(text)
-            store.addText(text, kind: .ai, source: provider?.shortName ?? L("Nativo"))
+            try store.addText(text, kind: .ai, source: provider?.shortName ?? L("Nativo"))
             NSSound(named: "Pop")?.play()
             Toast.show(L("Descrição copiada: %@", String(text.prefix(80))), symbol: "sparkles")
         } catch {
@@ -539,11 +629,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Pasteboard
 
-    private func copyImage(data: Data) {
+    @discardableResult
+    private func copyImage(data: Data, privateCopy: Bool = false) -> Bool {
         let pb = NSPasteboard.general
         pb.clearContents()
-        if let img = NSImage(data: data) { pb.writeObjects([img]) }
+        let copied: Bool
+        if privateCopy {
+            copied = pb.writeObjects([CaptureClipboard.item(data: data)])
+        } else if let img = NSImage(data: data) {
+            copied = pb.writeObjects([img])
+        } else { copied = false }
         lastChangeCount = pb.changeCount // não registrar nossa própria cópia
+        if !copied { Toast.show(L("Não foi possível copiar a imagem"), symbol: "exclamationmark.triangle.fill") }
+        return copied
     }
 
     private func copyText(_ text: String) {
@@ -572,6 +670,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // A leitura do conteúdo pode bloquear: dados "prometidos" por outro app só chegam quando esse app
         // responde, e após o sleep ele pode estar congelado. Por isso roda fora da thread principal.
         clipboardReading = true
+        let observedChange = pb.changeCount
         let lastText = store.items.first(where: { $0.kind == .clipboardText || $0.kind == .ocr })?.text
         Task.detached(priority: .utility) { [weak self] in
             let pb = NSPasteboard.general
@@ -585,11 +684,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                       let img = NSImage(data: tiff), let d = pngData(from: img) {
                 image = d
             }
+            let resultText = text
+            let resultImage = image
+            guard let owner = self else { return }
             await MainActor.run {
-                guard let self else { return }
-                self.clipboardReading = false
-                if let text, text != lastText { self.store.addText(text, kind: .clipboardText) }
-                else if let image { self.store.addImage(data: image, kind: .clipboardImage) }
+                owner.clipboardReading = false
+                guard NSPasteboard.general.changeCount == observedChange else { return }
+                if let text = resultText, text != lastText { owner.store.perform { try owner.store.addText(text, kind: .clipboardText) } }
+                else if let image = resultImage { owner.store.perform { try owner.store.addImage(data: image, kind: .clipboardImage) } }
             }
         }
     }

@@ -51,6 +51,18 @@ public sealed class SettingsForm : Form
 
         // Atalhos
         root = Page(L("Atalhos"));
+        var quick = Section(L("Menu rápido"));
+        var styleBox = Combo(160);
+        var styles = new[] { QuickMenuStyle.grid, QuickMenuStyle.ring, QuickMenuStyle.pie };
+        styleBox.Items.AddRange(new object[] { L("Grade"), L("Anel"), L("Pizza") });
+        styleBox.SelectedIndex = Array.IndexOf(styles, QuickMenuLayout.ParseStyle(Settings.Data.QuickMenu));
+        styleBox.SelectedIndexChanged += (_, _) => { Settings.Data.QuickMenu = styles[styleBox.SelectedIndex].ToString(); Settings.Save(); };
+        var styleRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 2) };
+        styleRow.Controls.Add(styleBox);
+        styleRow.Controls.Add(Ui.Button(L("Testar"), () => TrayApp.Instance.ShowQuickMenu()));
+        Row(quick, L("Estilo"), styleRow);
+        quick.Controls.Add(Note(L("O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha.")));
+
         var keys = Section(L("Atalhos globais"));
         foreach (var action in Shortcuts.All) keys.Controls.Add(ShortcutRow(action));
         keys.Controls.Add(Note(L("Clique no atalho e pressione a nova combinação (precisa incluir Ctrl, Alt ou Win).")));

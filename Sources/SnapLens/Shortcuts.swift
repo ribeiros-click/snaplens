@@ -26,12 +26,15 @@ struct Shortcut: Codable, Equatable {
 }
 
 enum ShortcutAction: String, CaseIterable, Identifiable {
-    case region, full, ocr, describe, lens, record, history
+    case menu, region, anonymous, full, ocr, describe, lens, qr, record, history
     var id: String { rawValue }
     static let changed = Notification.Name("SnapLensShortcutsChanged")
 
     var title: String {
         switch self {
+        case .menu: return L("Menu rápido (escolher a opção)")
+        case .anonymous: return L("Print anônimo")
+        case .qr: return L("Ler QR Code de uma seleção")
         case .region: return L("Capturar seleção")
         case .full: return L("Capturar tela inteira")
         case .ocr: return L("OCR de uma seleção")
@@ -44,6 +47,9 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
 
     var defaultShortcut: Shortcut {
         switch self {
+        case .menu: return Shortcut(keyCode: kVK_ANSI_M, modifiers: controlKey | optionKey, key: "M")
+        case .anonymous: return Shortcut(keyCode: kVK_ANSI_P, modifiers: controlKey | optionKey | shiftKey, key: "P")
+        case .qr: return Shortcut(keyCode: kVK_ANSI_Q, modifiers: controlKey | optionKey, key: "Q")
         case .region: return Shortcut(keyCode: kVK_ANSI_P, modifiers: cmdKey | optionKey, key: "P")
         case .full: return Shortcut(keyCode: kVK_ANSI_F, modifiers: controlKey | optionKey, key: "F")
         case .ocr: return Shortcut(keyCode: kVK_ANSI_T, modifiers: controlKey | optionKey, key: "T")

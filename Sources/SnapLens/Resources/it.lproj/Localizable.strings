@@ -292,3 +292,56 @@
 "Sincronizar agora" = "Sincronizza ora";
 "Ligue em cada computador (Mac ou Windows) conectado à mesma conta do Google Drive. As capturas dos últimos dias aparecem na Biblioteca de todos. Os arquivos ficam na pasta “SnapLens Sync” do Drive; apagar num computador não apaga nos outros." = "Attivalo su ogni computer (Mac o Windows) collegato allo stesso account Google Drive. Le catture degli ultimi giorni compaiono nella Libreria di tutti. I file stanno nella cartella «SnapLens Sync» del Drive; eliminare su un computer non elimina sugli altri.";
 "Conecte o Google Drive acima para sincronizar a Biblioteca entre computadores." = "Collega Google Drive qui sopra per sincronizzare la Libreria tra computer.";
+
+/* Captura anônima e persistência */
+"Print anônimo" = "Screenshot anonimo";
+"Print anônimo · somente copiar · sem Biblioteca ou sincronização" = "Screenshot anonimo · solo copia · senza Libreria o sincronizzazione";
+"Print anônimo copiado · não salvo na Biblioteca" = "Screenshot anonimo copiato · non salvato nella Libreria";
+"Não foi possível salvar a Biblioteca: %@" = "Impossibile salvare la Libreria: %@";
+"Não foi possível copiar a imagem" = "Impossibile copiare l’immagine";
+
+"Reconectar…" = "Riconnetti…";
+
+/* 1.13: menu rápido e QR Code */
+"%@ códigos encontrados" = "%@ codici trovati";
+"Aberta" = "Aperta";
+"Abrir %@" = "Apri %@";
+"Anel" = "Anello";
+"Anônimo" = "Anonima";
+"Assunto" = "Oggetto";
+"Chave Pix" = "Chiave Pix";
+"Cidade" = "Città";
+"Contato" = "Contatto";
+"Copiar texto" = "Copia testo";
+"Descrever" = "Descrivi";
+"E-mail" = "E-mail";
+"Escolha" = "Scegli";
+"Estilo" = "Stile";
+"Google Lens" = "Google Lens";
+"Grade" = "Griglia";
+"Gravar" = "Registra";
+"Leitura de QR Code" = "Lettura codice QR";
+"Ler QR Code de uma seleção" = "Leggi codice QR da una selezione";
+"Link" = "Link";
+"Mensagem" = "Messaggio";
+"Menu rápido" = "Menu rapido";
+"Menu rápido (escolher a opção)" = "Menu rapido (scegli l’opzione)";
+"Nenhum QR Code encontrado na seleção" = "Nessun codice QR trovato nella selezione";
+"O atalho do menu rápido abre todas as opções onde está o mouse. Escolha com um clique ou com as teclas 1–9; Esc fecha." = "La scorciatoia del menu rapido apre tutte le opzioni dove si trova il puntatore. Scegli con un clic o con i tasti 1–9; Esc chiude.";
+"Para" = "A";
+"Parar" = "Ferma";
+"Pix (copia e cola)" = "Pix (copia e incolla)";
+"Pizza" = "Torta";
+"QR Code" = "Codice QR";
+"Recebedor" = "Beneficiario";
+"Rede" = "Rete";
+"Rede Wi-Fi" = "Rete Wi-Fi";
+"SMS" = "SMS";
+"Segurança" = "Sicurezza";
+"Seleção" = "Selezione";
+"Senha" = "Password";
+"Site" = "Sito";
+"Tela inteira" = "Schermo intero";
+"Telefone" = "Telefono";
+"Testar" = "Prova";
+"Valor" = "Importo";
