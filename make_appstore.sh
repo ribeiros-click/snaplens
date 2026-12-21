@@ -22,6 +22,8 @@ PKG_ID="$(security find-identity -v | sed -En 's/.*"((Mac Installer Distribution
 
 APPSTORE=1 ./build.sh
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+# O perfil baixado do portal vem 600; a Apple recusa pacote com arquivo só legível pelo root (erro 90255).
+chmod -R u+rwX,go+rX,go-w "$APP"
 
 # Identificadores vindos do perfil (obrigatórios nos entitlements da App Store)
 PLIST=.build/profile.plist
