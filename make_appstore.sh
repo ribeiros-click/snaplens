@@ -14,13 +14,18 @@ APP=SnapLens.app
 PROFILE=SnapLens.provisionprofile
 
 [ -f "$PROFILE" ] || { echo "Falta $PROFILE (perfil Mac App Store do App ID com.jjunior.snaplens)"; exit 1; }
-APP_ID="$(security find-identity -v -p codesigning | sed -n 's/.*"\(\(Apple Distribution\|3rd Party Mac Developer Application\):[^"]*\)".*/\1/p' | head -1)"
-PKG_ID="$(security find-identity -v | sed -n 's/.*"\(\(Mac Installer Distribution\|3rd Party Mac Developer Installer\):[^"]*\)".*/\1/p' | head -1)"
+# sed -E: o sed do macOS não entende \| (alternativa) em expressão básica.
+APP_ID="$(security find-identity -v -p codesigning | sed -En 's/.*"((Apple Distribution|3rd Party Mac Developer Application):[^"]*)".*/\1/p' | head -1)"
+PKG_ID="$(security find-identity -v | sed -En 's/.*"((Mac Installer Distribution|3rd Party Mac Developer Installer):[^"]*)".*/\1/p' | head -1)"
 [ -n "$APP_ID" ] || { echo "Certificado Apple Distribution não encontrado no Keychain"; exit 1; }
 [ -n "$PKG_ID" ] || { echo "Certificado Mac Installer Distribution não encontrado no Keychain"; exit 1; }
 
 APPSTORE=1 ./build.sh
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+# O perfil baixado do portal vem 600; a Apple recusa pacote com arquivo só legível pelo root (erro 90255).
+chmod -R u+rwX,go+rX,go-w "$APP"
+# Perfil baixado do navegador vem com com.apple.quarantine; a App Store recusa qualquer atributo estendido (ITMS-91109).
+xattr -cr "$APP"
 
 # Identificadores vindos do perfil (obrigatórios nos entitlements da App Store)
 PLIST=.build/profile.plist

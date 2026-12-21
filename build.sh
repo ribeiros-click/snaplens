@@ -11,8 +11,19 @@ BUILD="${BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 # (ou as mesmas variáveis no ambiente). Sem elas, o app mostra os Drives como "não configurados".
 [ -f .secrets/cloud.env ] && set -a && . .secrets/cloud.env && set +a
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/SnapLens"
+# Build da Mac App Store: sem aviso de versão nova e sem início automático sem consentimento (ver Distribution.swift).
+SWIFT_FLAGS=()
+if [ -n "${APPSTORE:-}" ]; then
+  # A App Store só aceita app compilado com uma versão pública do Xcode (as Command Line Tools não bastam).
+  if [ -z "${DEVELOPER_DIR:-}" ] && [[ "$(xcode-select -p)" != *Xcode*.app* ]]; then
+    [ -d /Applications/Xcode.app ] || { echo "Build da App Store precisa do Xcode em /Applications/Xcode.app"; exit 1; }
+    export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+  fi
+  # Universal (Apple Silicon + Intel): o build multi-arquitetura do SwiftPM usa o sistema de build do Xcode.
+  SWIFT_FLAGS=(-Xswiftc -DAPPSTORE --arch arm64 --arch x86_64)
+fi
+swift build -c release ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}
+BIN="$(swift build -c release ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"} --show-bin-path)/SnapLens"
 
 rm -rf "$APP" .build/icon && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" .build/icon/AppIcon.iconset
 cp "$BIN" "$APP/Contents/MacOS/SnapLens"
@@ -54,6 +65,22 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSScreenCaptureUsageDescription</key><string>O SnapLens precisa gravar a tela para capturar screenshots.</string>
 </dict></plist>
 PLIST
+
+# Build da App Store: registra no Info.plist o Xcode/SDK realmente usados (o Xcode grava isso sozinho;
+# o processamento da App Store recusa app sem essas chaves).
+if [ -n "${APPSTORE:-}" ]; then
+  PB=/usr/libexec/PlistBuddy; PL="$APP/Contents/Info.plist"
+  XV="$(xcodebuild -version | awk 'NR==1{print $2}')"; XB="$(xcodebuild -version | awk 'NR==2{print $3}')"
+  IFS=. read -r XMAJ XMIN XPATCH <<<"$XV"
+  SDKV="$(xcrun --sdk macosx --show-sdk-version)"; SDKB="$(xcrun --sdk macosx --show-sdk-build-version)"
+  $PB -c "Add :CFBundleSupportedPlatforms array" -c "Add :CFBundleSupportedPlatforms:0 string MacOSX" \
+      -c "Add :DTCompiler string com.apple.compilers.llvm.clang.1_0" \
+      -c "Add :DTPlatformName string macosx" -c "Add :DTPlatformVersion string $SDKV" -c "Add :DTPlatformBuild string $SDKB" \
+      -c "Add :DTSDKName string macosx$SDKV" -c "Add :DTSDKBuild string $SDKB" \
+      -c "Add :DTXcode string $(printf '%02d%d%d' "$XMAJ" "${XMIN:-0}" "${XPATCH:-0}")" -c "Add :DTXcodeBuild string $XB" \
+      -c "Add :BuildMachineOSBuild string $(sw_vers -buildVersion)" "$PL"
+  echo "App Store: Xcode $XV ($XB), SDK macOS $SDKV, arquiteturas: $(lipo -archs "$APP/Contents/MacOS/SnapLens")"
+fi
 
 # Assinatura:
 #  - "Developer ID Application" (conta paga do Apple Developer Program): Hardened Runtime + timestamp,

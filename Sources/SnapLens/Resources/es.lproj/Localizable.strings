@@ -345,3 +345,19 @@
 "Telefone" = "Teléfono";
 "Testar" = "Probar";
 "Valor" = "Importe";
+
+/* Mac App Store: início com o macOS só com consentimento */
+"Iniciar o SnapLens com o macOS?" = "¿Iniciar SnapLens con macOS?";
+"Assim os atalhos de captura ficam disponíveis assim que você entra no Mac. Dá para mudar depois em Ajustes → Geral." = "Así los atajos de captura están disponibles en cuanto inicias sesión en el Mac. Puedes cambiarlo después en Ajustes → General.";
+"Agora não" = "Ahora no";
+
+/* Apple Intelligence */
+"Este Mac não é compatível com a Apple Intelligence." = "Este Mac no es compatible con Apple Intelligence.";
+"Ative a Apple Intelligence em Ajustes do Sistema para usar." = "Activa Apple Intelligence en Ajustes del Sistema para usarla.";
+"O modelo da Apple Intelligence ainda está sendo baixado. Tente mais tarde." = "El modelo de Apple Intelligence todavía se está descargando. Inténtalo más tarde.";
+"A Apple Intelligence não está disponível agora." = "Apple Intelligence no está disponible ahora.";
+"Requer macOS 26 ou posterior com a Apple Intelligence." = "Requiere macOS 26 o posterior con Apple Intelligence.";
+"Escreva uma descrição clara e objetiva de uma captura de tela, em português do Brasil, a partir das informações extraídas dela abaixo. Não invente detalhes que não estejam nas informações. Se houver texto, termine com uma seção chamada \"Texto na imagem\" com o texto transcrito fielmente." = "Escribe una descripción clara y concisa de una captura de pantalla, en español, a partir de la información extraída de ella a continuación. No inventes detalles que no estén en la información. Si hay texto, termina con una sección llamada \"Texto en la imagen\" con el texto transcrito fielmente.";
+"Apple Intelligence (no Mac, grátis)" = "Apple Intelligence (en el Mac, gratis)";
+"O modo nativo usa o modelo da Apple Intelligence, que roda no próprio Mac: grátis, sem chave e sem enviar a imagem para a internet. Para descrições mais detalhadas, adicione um provedor com a sua chave de API." = "El modo nativo usa el modelo de Apple Intelligence, que funciona en el propio Mac: gratis, sin clave y sin enviar la imagen a internet. Para descripciones más detalladas, añade un proveedor con tu clave de API.";
+"Apple Intelligence: %@" = "Apple Intelligence: %@";

@@ -31,7 +31,7 @@ final class UpdateChecker {
 
     /// `manual`: chamado pelo menu; avisa também quando já está na versão mais recente ou dá erro.
     func check(manual: Bool = false) async {
-        guard manual || Self.enabled else { return }
+        guard Distribution.checksForUpdates, manual || Self.enabled else { return }
         var req = URLRequest(url: Self.releasesAPI, timeoutInterval: 20)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("SnapLens/\(Self.currentVersion) (macOS)", forHTTPHeaderField: "User-Agent")

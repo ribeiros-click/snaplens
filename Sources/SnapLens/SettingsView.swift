@@ -81,9 +81,11 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
-            Toggle(L("Avisar quando houver versão nova"), isOn: $checkUpdates)
-            Text(L("Uma vez por dia, o SnapLens consulta a página de versões no GitHub. Nada é baixado sozinho."))
-                .font(.caption).foregroundStyle(.secondary)
+            if Distribution.checksForUpdates {
+                Toggle(L("Avisar quando houver versão nova"), isOn: $checkUpdates)
+                Text(L("Uma vez por dia, o SnapLens consulta a página de versões no GitHub. Nada é baixado sozinho."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -127,11 +129,17 @@ private struct AISection: View {
     var body: some View {
         Section(L("Provedor de IA")) {
             Picker(L("Provedor ativo"), selection: $active) {
-                Text(L("Nativo (Apple Vision, offline)")).tag("")
+                Text(AppleAI.isAvailable ? L("Apple Intelligence (no Mac, grátis)") : L("Nativo (Apple Vision, offline)")).tag("")
                 ForEach(added) { Text($0.name).tag($0.rawValue) }
             }
             Text(L("“Descrever com IA” usa o provedor ativo. Sem provedor (ou sem chave configurada), usa o modo nativo. O OCR de texto sempre roda localmente com o Vision."))
                 .font(.caption).foregroundStyle(.secondary)
+            if AppleAI.isAvailable {
+                Text(L("O modo nativo usa o modelo da Apple Intelligence, que roda no próprio Mac: grátis, sem chave e sem enviar a imagem para a internet. Para descrições mais detalhadas, adicione um provedor com a sua chave de API."))
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if let why = AppleAI.unavailableReason {
+                Text(L("Apple Intelligence: %@", why)).font(.caption).foregroundStyle(.secondary)
+            }
             HStack {
                 Menu {
                     ForEach(Provider.allCases.filter { !added.contains($0) }) { p in

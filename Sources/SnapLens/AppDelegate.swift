@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
-        LoginItem.enableOnFirstRun()
+        LoginItem.handleFirstRun()
         setupMenu()
         setupHotKeys()
         startClipboardMonitor()
@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: UpdateChecker.changed, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.rebuildMenu() }
         }
-        UpdateChecker.shared.start()
+        if Distribution.checksForUpdates { UpdateChecker.shared.start() }
         NotificationCenter.default.addObserver(forName: Recorder.stateChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.recordingStateChanged() }
         }
@@ -153,9 +153,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let about = NSMenuItem(title: L("Sobre o SnapLens"), action: #selector(showAbout), keyEquivalent: "")
         about.target = self
         menu.addItem(about)
-        let checkUpdates = NSMenuItem(title: L("Verificar atualizações…"), action: #selector(checkForUpdates), keyEquivalent: "")
-        checkUpdates.target = self
-        menu.addItem(checkUpdates)
+        if Distribution.checksForUpdates {
+            let checkUpdates = NSMenuItem(title: L("Verificar atualizações…"), action: #selector(checkForUpdates), keyEquivalent: "")
+            checkUpdates.target = self
+            menu.addItem(checkUpdates)
+        }
         menu.addItem(.separator())
         for action in ShortcutAction.allCases where action != .menu {
             let sc = action.shortcut
@@ -546,13 +548,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func runDescribe(on item: Item) async {
         guard let url = store.url(for: item) else { return }
         let provider = Provider.active
-        Toast.show(L("Analisando com %@…", provider?.shortName ?? "Apple Vision"), symbol: "sparkles")
+        Toast.show(L("Analisando com %@…", provider?.shortName ?? (AppleAI.isAvailable ? "Apple Intelligence" : "Apple Vision")), symbol: "sparkles")
         do {
-            let text: String
-            if let provider { text = try await AIClient.describe(imageURL: url, provider: provider) }
-            else { text = await OCR.nativeDescription(url: url) }
+            let text: String, source: String
+            if let provider { text = try await AIClient.describe(imageURL: url, provider: provider); source = provider.shortName }
+            else { (text, source) = await OCR.nativeDescription(url: url) }
             copyText(text)
-            try store.addText(text, kind: .ai, source: provider?.shortName ?? L("Nativo"))
+            try store.addText(text, kind: .ai, source: source)
             NSSound(named: "Pop")?.play()
             Toast.show(L("Descrição copiada: %@", String(text.prefix(80))), symbol: "sparkles")
         } catch {
