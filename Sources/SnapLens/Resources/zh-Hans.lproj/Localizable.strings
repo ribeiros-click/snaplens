@@ -350,3 +350,14 @@
 "Iniciar o SnapLens com o macOS?" = "登录时启动 SnapLens？";
 "Assim os atalhos de captura ficam disponíveis assim que você entra no Mac. Dá para mudar depois em Ajustes → Geral." = "这样登录 Mac 后即可使用截图快捷键。之后可在“设置 → 通用”中更改。";
 "Agora não" = "以后再说";
+
+/* Apple Intelligence */
+"Este Mac não é compatível com a Apple Intelligence." = "这台 Mac 不支持 Apple 智能。";
+"Ative a Apple Intelligence em Ajustes do Sistema para usar." = "请在“系统设置”中打开 Apple 智能后使用。";
+"O modelo da Apple Intelligence ainda está sendo baixado. Tente mais tarde." = "Apple 智能模型仍在下载中，请稍后再试。";
+"A Apple Intelligence não está disponível agora." = "Apple 智能目前不可用。";
+"Requer macOS 26 ou posterior com a Apple Intelligence." = "需要 macOS 26 或更高版本并启用 Apple 智能。";
+"Escreva uma descrição clara e objetiva de uma captura de tela, em português do Brasil, a partir das informações extraídas dela abaixo. Não invente detalhes que não estejam nas informações. Se houver texto, termine com uma seção chamada \"Texto na imagem\" com o texto transcrito fielmente." = "请根据下面从截图中提取的信息，用简体中文清晰、简洁地描述这张截图。不要编造信息中没有的细节。如有文字，请在最后加一个名为\"图中文字\"的部分，忠实转录文字。";
+"Apple Intelligence (no Mac, grátis)" = "Apple 智能（在本机运行，免费）";
+"O modo nativo usa o modelo da Apple Intelligence, que roda no próprio Mac: grátis, sem chave e sem enviar a imagem para a internet. Para descrições mais detalhadas, adicione um provedor com a sua chave de API." = "原生模式使用 Apple 智能模型，在本机运行：免费、无需密钥，图片不会上传到互联网。如需更详细的描述，请添加使用你自己 API 密钥的提供商。";
+"Apple Intelligence: %@" = "Apple 智能：%@";

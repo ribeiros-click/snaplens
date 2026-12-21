@@ -3,6 +3,9 @@
 Cada PR que muda algo visível adiciona uma linha na seção da versão atual (a do arquivo `VERSION`).
 O texto da seção vira as notas da release no GitHub, publicada a cada merge no `main`.
 
+## 1.14
+- **Novo:** no Mac com Apple Intelligence (macOS 26 ou posterior), “Descrever com IA” funciona sem chave de API: a descrição é feita pelo modelo da Apple no próprio Mac, de graça e sem enviar a imagem para a internet. Os provedores com chave própria (Claude, OpenAI, DeepSeek e personalizado) continuam disponíveis em Ajustes → IA.
+
 ## 1.13
 - **Novo:** menu rápido. Um atalho (⌃⌥M no Mac; Ctrl+Alt+M no Windows) abre, onde está o mouse, todas as opções com ícone e nome: seleção, print anônimo, tela inteira, copiar texto, descrever, Google Lens, QR Code, gravar e Biblioteca. Escolha com um clique ou com as teclas 1–9; Esc fecha. Três estilos em Ajustes → Atalhos: grade (padrão), anel e pizza.
 - **Novo:** leitura de QR Code (⌃⌥Q no Mac; Ctrl+Alt+Shift+Q no Windows, ou pelo menu rápido): selecione o código e o SnapLens mostra e copia o conteúdo, reconhecendo links, redes Wi-Fi (com a senha), Pix copia e cola, e-mail, telefone e contatos. A leitura é feita no próprio computador, e links só abrem se você clicar em “Abrir”.

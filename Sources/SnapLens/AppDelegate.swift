@@ -548,13 +548,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func runDescribe(on item: Item) async {
         guard let url = store.url(for: item) else { return }
         let provider = Provider.active
-        Toast.show(L("Analisando com %@…", provider?.shortName ?? "Apple Vision"), symbol: "sparkles")
+        Toast.show(L("Analisando com %@…", provider?.shortName ?? (AppleAI.isAvailable ? "Apple Intelligence" : "Apple Vision")), symbol: "sparkles")
         do {
-            let text: String
-            if let provider { text = try await AIClient.describe(imageURL: url, provider: provider) }
-            else { text = await OCR.nativeDescription(url: url) }
+            let text: String, source: String
+            if let provider { text = try await AIClient.describe(imageURL: url, provider: provider); source = provider.shortName }
+            else { (text, source) = await OCR.nativeDescription(url: url) }
             copyText(text)
-            try store.addText(text, kind: .ai, source: provider?.shortName ?? L("Nativo"))
+            try store.addText(text, kind: .ai, source: source)
             NSSound(named: "Pop")?.play()
             Toast.show(L("Descrição copiada: %@", String(text.prefix(80))), symbol: "sparkles")
         } catch {

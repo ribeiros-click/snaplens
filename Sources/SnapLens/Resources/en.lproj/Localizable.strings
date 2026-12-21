@@ -350,3 +350,14 @@
 "Iniciar o SnapLens com o macOS?" = "Launch SnapLens at login?";
 "Assim os atalhos de captura ficam disponíveis assim que você entra no Mac. Dá para mudar depois em Ajustes → Geral." = "That way the capture shortcuts are ready as soon as you log in to your Mac. You can change this later in Settings → General.";
 "Agora não" = "Not now";
+
+/* Apple Intelligence */
+"Este Mac não é compatível com a Apple Intelligence." = "This Mac isn't compatible with Apple Intelligence.";
+"Ative a Apple Intelligence em Ajustes do Sistema para usar." = "Turn on Apple Intelligence in System Settings to use it.";
+"O modelo da Apple Intelligence ainda está sendo baixado. Tente mais tarde." = "The Apple Intelligence model is still downloading. Try again later.";
+"A Apple Intelligence não está disponível agora." = "Apple Intelligence isn't available right now.";
+"Requer macOS 26 ou posterior com a Apple Intelligence." = "Requires macOS 26 or later with Apple Intelligence.";
+"Escreva uma descrição clara e objetiva de uma captura de tela, em português do Brasil, a partir das informações extraídas dela abaixo. Não invente detalhes que não estejam nas informações. Se houver texto, termine com uma seção chamada \"Texto na imagem\" com o texto transcrito fielmente." = "Write a clear, concise description of a screenshot, in English, based on the information extracted from it below. Don't invent details that aren't in the information. If there is text, end with a section called \"Text in the image\" with the text transcribed faithfully.";
+"Apple Intelligence (no Mac, grátis)" = "Apple Intelligence (on this Mac, free)";
+"O modo nativo usa o modelo da Apple Intelligence, que roda no próprio Mac: grátis, sem chave e sem enviar a imagem para a internet. Para descrições mais detalhadas, adicione um provedor com a sua chave de API." = "Native mode uses the Apple Intelligence model, which runs on this Mac: free, no key, and the image never goes to the internet. For more detailed descriptions, add a provider with your own API key.";
+"Apple Intelligence: %@" = "Apple Intelligence: %@";
