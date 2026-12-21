@@ -81,9 +81,11 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
-            Toggle(L("Avisar quando houver versão nova"), isOn: $checkUpdates)
-            Text(L("Uma vez por dia, o SnapLens consulta a página de versões no GitHub. Nada é baixado sozinho."))
-                .font(.caption).foregroundStyle(.secondary)
+            if Distribution.checksForUpdates {
+                Toggle(L("Avisar quando houver versão nova"), isOn: $checkUpdates)
+                Text(L("Uma vez por dia, o SnapLens consulta a página de versões no GitHub. Nada é baixado sozinho."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 

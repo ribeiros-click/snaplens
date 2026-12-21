@@ -345,3 +345,8 @@
 "Telefone" = "Teléfono";
 "Testar" = "Probar";
 "Valor" = "Importe";
+
+/* Mac App Store: início com o macOS só com consentimento */
+"Iniciar o SnapLens com o macOS?" = "¿Iniciar SnapLens con macOS?";
+"Assim os atalhos de captura ficam disponíveis assim que você entra no Mac. Dá para mudar depois em Ajustes → Geral." = "Así los atajos de captura están disponibles en cuanto inicias sesión en el Mac. Puedes cambiarlo después en Ajustes → General.";
+"Agora não" = "Ahora no";

@@ -345,3 +345,8 @@
 "Telefone" = "电话";
 "Testar" = "试用";
 "Valor" = "金额";
+
+/* Mac App Store: início com o macOS só com consentimento */
+"Iniciar o SnapLens com o macOS?" = "登录时启动 SnapLens？";
+"Assim os atalhos de captura ficam disponíveis assim que você entra no Mac. Dá para mudar depois em Ajustes → Geral." = "这样登录 Mac 后即可使用截图快捷键。之后可在“设置 → 通用”中更改。";
+"Agora não" = "以后再说";

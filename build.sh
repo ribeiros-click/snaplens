@@ -11,8 +11,11 @@ BUILD="${BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 # (ou as mesmas variáveis no ambiente). Sem elas, o app mostra os Drives como "não configurados".
 [ -f .secrets/cloud.env ] && set -a && . .secrets/cloud.env && set +a
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/SnapLens"
+# Build da Mac App Store: sem aviso de versão nova e sem início automático sem consentimento (ver Distribution.swift).
+SWIFT_FLAGS=()
+[ -n "${APPSTORE:-}" ] && SWIFT_FLAGS=(-Xswiftc -DAPPSTORE)
+swift build -c release ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}
+BIN="$(swift build -c release ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"} --show-bin-path)/SnapLens"
 
 rm -rf "$APP" .build/icon && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" .build/icon/AppIcon.iconset
 cp "$BIN" "$APP/Contents/MacOS/SnapLens"
