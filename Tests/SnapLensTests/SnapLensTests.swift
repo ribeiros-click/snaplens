@@ -145,10 +145,10 @@ final class SyncDismissedTests: XCTestCase {
     func testRemovedReceivedItemStaysKnownAfterReload() throws {
         let store = Store(dir: dir)
         let remote = received(daysAgo: 1)
-        store.importSynced(remote, data: nil)
-        let local = store.addText("daqui", kind: .clipboardText)
-        store.remove(remote)
-        store.remove(local)
+        try store.importSynced(remote, data: nil)
+        let local = try store.addText("daqui", kind: .clipboardText)
+        try store.remove(remote)
+        try store.remove(local)
         XCTAssertEqual(Set(store.dismissedSync.keys), [remote.id]) // só o que veio de outro aparelho
         XCTAssertTrue(store.syncKnownIDs.contains(remote.id))
 
@@ -159,14 +159,14 @@ final class SyncDismissedTests: XCTestCase {
                                        cutoff: Date().addingTimeInterval(-7 * 86400)))
     }
 
-    func testClearRemembersReceivedAndPruneForgetsOld() {
+    func testClearRemembersReceivedAndPruneForgetsOld() throws {
         let store = Store(dir: dir)
         let recent = received(daysAgo: 1), old = received(daysAgo: 100)
-        store.importSynced(recent, data: nil)
-        store.importSynced(old, data: nil)
-        store.clear { $0.isText }
+        try store.importSynced(recent, data: nil)
+        try store.importSynced(old, data: nil)
+        try store.clear { $0.isText }
         XCTAssertEqual(Set(store.dismissedSync.keys), [recent.id, old.id])
-        store.pruneDismissed(before: Date().addingTimeInterval(-90 * 86400))
+        try store.pruneDismissed(before: Date().addingTimeInterval(-90 * 86400))
         XCTAssertEqual(Set(store.dismissedSync.keys), [recent.id])
         XCTAssertEqual(Set(Store(dir: dir).dismissedSync.keys), [recent.id])
     }
