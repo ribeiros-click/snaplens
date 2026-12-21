@@ -15,7 +15,7 @@ Limites da Apple entre parênteses. Idioma principal: Português (Brasil). Depoi
 
 ## Texto promocional (170)
 
-Novo: menu rápido com todas as ações num atalho e leitura de QR Code (links, Wi-Fi, Pix, contatos), tudo no seu Mac.
+Novo: descreva capturas com a Apple Intelligence, grátis e no próprio Mac, e leia QR Codes (links, Wi-Fi, Pix, contatos) com um atalho.
 
 ## Descrição (4000)
 
@@ -35,14 +35,14 @@ TEXTO E QR CODE NO PRÓPRIO MAC
 • Leitura de QR Code: links, redes Wi-Fi (com a senha), Pix copia e cola, e-mail, telefone e contatos. Links só abrem quando você manda.
 
 IA E BUSCA VISUAL
-• Descreva uma imagem com Claude, OpenAI, DeepSeek ou qualquer endpoint compatível (inclusive Ollama local), usando a sua própria chave. Sem chave, há um modo offline.
+• Descreva uma imagem com Claude, OpenAI, DeepSeek ou qualquer endpoint compatível (inclusive Ollama local), usando a sua própria chave. Sem chave, a descrição é feita pela Apple Intelligence no próprio Mac (macOS 26 ou posterior), de graça e offline.
 • Busque com o Google Lens qualquer coisa que aparecer na tela.
 
 GRAVAÇÃO DE TELA
 • MP4 com áudio do sistema e/ou microfone, com cronômetro na barra de menus.
 
 COMPARTILHAMENTO SEM CONTA
-• Um clique envia a imagem e copia um link público. Escolha a validade (1 hora a 30 dias, ou sem expirar) ou visualização única, que se apaga na primeira abertura.
+• Um clique envia a imagem e copia um link público. Escolha a validade (1 dia, 5 dias, quantos dias quiser ou sem expirar) ou visualização única, que se apaga na primeira abertura.
 • Você recebe um token de exclusão para apagar a imagem de qualquer lugar, ou revoga pela Biblioteca.
 • Ou salve no seu Google Drive, com backup automático e sincronização da Biblioteca entre computadores.
 
