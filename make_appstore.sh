@@ -14,8 +14,9 @@ APP=SnapLens.app
 PROFILE=SnapLens.provisionprofile
 
 [ -f "$PROFILE" ] || { echo "Falta $PROFILE (perfil Mac App Store do App ID com.jjunior.snaplens)"; exit 1; }
-APP_ID="$(security find-identity -v -p codesigning | sed -n 's/.*"\(\(Apple Distribution\|3rd Party Mac Developer Application\):[^"]*\)".*/\1/p' | head -1)"
-PKG_ID="$(security find-identity -v | sed -n 's/.*"\(\(Mac Installer Distribution\|3rd Party Mac Developer Installer\):[^"]*\)".*/\1/p' | head -1)"
+# sed -E: o sed do macOS não entende \| (alternativa) em expressão básica.
+APP_ID="$(security find-identity -v -p codesigning | sed -En 's/.*"((Apple Distribution|3rd Party Mac Developer Application):[^"]*)".*/\1/p' | head -1)"
+PKG_ID="$(security find-identity -v | sed -En 's/.*"((Mac Installer Distribution|3rd Party Mac Developer Installer):[^"]*)".*/\1/p' | head -1)"
 [ -n "$APP_ID" ] || { echo "Certificado Apple Distribution não encontrado no Keychain"; exit 1; }
 [ -n "$PKG_ID" ] || { echo "Certificado Mac Installer Distribution não encontrado no Keychain"; exit 1; }
 
