@@ -3,6 +3,9 @@
 Cada PR que muda algo visível adiciona uma linha na seção da versão atual (a do arquivo `VERSION`).
 O texto da seção vira as notas da release no GitHub, publicada a cada merge no `main`.
 
+## 1.14.1
+- **Correção:** no Windows, o instalador agora fecha o SnapLens que está aberto na bandeja antes de atualizar. Antes a atualização parava com o aviso de que não foi possível fechar os aplicativos e a versão antiga continuava instalada.
+
 ## 1.14
 - **Novo:** no Mac com Apple Intelligence (macOS 26 ou posterior), “Descrever com IA” funciona sem chave de API: a descrição é feita pelo modelo da Apple no próprio Mac, de graça e sem enviar a imagem para a internet. Os provedores com chave própria (Claude, OpenAI, DeepSeek e personalizado) continuam disponíveis em Ajustes → IA.
 

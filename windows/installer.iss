@@ -51,3 +51,16 @@ Filename: "{app}\SnapLens.exe"; Description: "{cm:LaunchProgram,SnapLens}"; Flag
 
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/F /IM SnapLens.exe"; Flags: runhidden; RunOnceId: "KillSnapLens"
+
+[Code]
+// O SnapLens fica na bandeja sem janela principal e não atende ao pedido de fechamento do Restart Manager
+// (CloseApplications): sem isto a atualização aborta com "incapaz de fechar automaticamente todos os aplicativos".
+// Encerra o app antes de o instalador procurar arquivos em uso.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Result := '';
+  if Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM SnapLens.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
+    Sleep(500); // dá tempo de o Windows liberar o SnapLens.exe
+end;
